@@ -12,20 +12,111 @@
 <header class="hero">
   <div class="eyebrow">재경의 레슨런 · TO STUDY</div>
   <h1>더 공부할 것</h1>
-  <div class="meta"><span class="chip">2026-12-11 기준</span><span class="chip warm">공개용 요약</span></div>
+  <div class="meta"><span class="chip">2026-12-11 기준</span><span class="chip warm">[학습] / [프로젝트 산출] 라벨 구분</span></div>
 </header>
 <main>
-<p>공부하면서 아직 확인하지 못한 일반 항목이다.</p>
+<p>노트에 [미확인]·[미결]·"알려진 한계"로 남아 있는 항목을 트랙별로 모았다. "확인 방법"은 노트에 있던 것이 아니라 이 정리가 제안하는 출발점이다.</p>
 <div class="tw"><table>
-<thead><tr><th>트랙</th><th>항목</th><th>확인 방법</th></tr></thead>
+<thead>
+<tr>
+<th>트랙</th>
+<th>항목</th>
+<th>상태</th>
+
+<th>확인 방법 (제안)</th>
+</tr>
+</thead>
 <tbody>
-<tr><td>T1</td><td>graph + vector가 UI 자산에서도 나은지</td><td>비교 측정과 외부 사례 검색</td></tr>
-<tr><td>T1·T2</td><td>S3 Vectors의 하이브리드 검색 지원 여부</td><td>AWS 공식 문서</td></tr>
-<tr><td>T2</td><td>작은 표본에서 신뢰할 수 있는 차이의 크기</td><td>평가 방법 자료 조사</td></tr>
-<tr><td>T3</td><td>데이터 반영 뒤 색인 지연 시간</td><td>반복 측정</td></tr>
-<tr><td>T4</td><td>Hook 이벤트의 현재 개수</td><td>공식 레퍼런스</td></tr>
-<tr><td>T4</td><td>서브에이전트가 다른 서브에이전트를 호출할 수 있는지</td><td>공식 문서</td></tr>
-<tr><td>T4</td><td>Skill 이름의 형식 제약</td><td>공식 문서</td></tr>
+<tr>
+<td>T1</td>
+<td>graph + vector가 UI 자산에서도 낫는지 (실증 없음)</td>
+<td>[미확인]</td>
+<td>T2 비교 결과 + 외부 사례 검색</td>
+</tr>
+<tr>
+<td>T1</td>
+<td>pptx 이미지 처리에 시각 모델이 얼마나 필요한지</td>
+<td>[미확인]</td>
+<td>실제 슬라이드 샘플로 시험</td>
+</tr>
+<tr>
+<td>T1</td>
+<td>variant 판정 프로세스 세부</td>
+<td>[미결]</td>
+<td>첫 파일럿이 끝나기 전에 결정</td>
+</tr>
+<tr>
+<td>T1</td>
+<td>기준점 = 배포된 코드, variant → 가이드 승격의 외부 근거</td>
+<td>[제안, 근거 미확인]</td>
+<td>같은 문제를 푼 사례 검색</td>
+</tr>
+<tr>
+<td>T1</td>
+<td>묶음별 표본 오류율 기준</td>
+<td>[미결]</td>
+<td>승인 흐름을 돌리며 정함</td>
+</tr>
+<tr>
+<td>T1·T2</td>
+<td>S3 Vectors의 하이브리드 검색 지원 여부</td>
+<td>구현 전 확인</td>
+<td>AWS 공식 문서</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>"맞는 결과"와 "요건 충족" 판정 기준</td>
+<td>[미결]</td>
+<td>질의 세트와 함께 확정</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>임베딩·LLM·OpenSearch 비용 실측</td>
+<td>[미확인]</td>
+<td>정산 화면</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>화면 생성 비교(T2) 사람 채점</td>
+<td>대기</td>
+<td>사람 채점 후 LLM 채점과 비교</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>"없음"(E 유형)을 점수로 가려내기</td>
+<td>한계</td>
+<td>사람 판정을 포함한 흐름 설계</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>반영 직후 검색이 0건이었던 색인 지연의 원인</td>
+<td>[미확인]</td>
+<td>여러 번 재시험해 지연 시간 측정</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>Hook 이벤트 수(12·17·18·30으로 글마다 다름)</td>
+<td>[미확인]</td>
+<td>공식 레퍼런스</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>서브에이전트가 다른 서브에이전트를 호출할 수 있는지</td>
+<td>[미확인]</td>
+<td>공식 문서 재확인</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>Skill 이름 형식 제약(허용 문자, 길이)</td>
+<td>[미확인]</td>
+<td>공식 문서</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>모델 버전의 Bedrock 제공 여부, "medium"이 추론 강도인지</td>
+<td>[미확인]</td>
+<td>Bedrock 모델 목록·사용자 확인</td>
+</tr>
 </tbody>
 </table></div>
 </main>
