@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>리포랩 3기 Day 5 워크북</title>
+<meta name="description" content="에이전트 구성요소와 AgentCore의 통제(Policy·Guardrails·Harness)를 공식 문서로 검증·보강한 Day 5 워크북 (부서 공유용)">
+<link rel="stylesheet" href="../../assets/lipolab.css">
+</head>
+<body>
+<div class="layout">
+
+<aside class="toc" aria-label="목차">
+  <b>WORKBOOK 목차</b>
+  <a href="#guide">0. 읽는 법</a>
+  <a href="#p1">1. 에이전트의 구성</a>
+  <a class="sub" href="#agent">에이전트란</a>
+  <a class="sub" href="#mcp">MCP</a>
+  <a class="sub" href="#hosting">웹페이지 보안</a>
+  <a href="#p2">2. 통제는 모델 밖에서</a>
+  <a class="sub" href="#why">왜 모델 밖인가</a>
+  <a class="sub" href="#policy">AgentCore Policy</a>
+  <a class="sub" href="#q-diff">[노트 질문] 통제·Guardrails·Harness의 차이</a>
+  <a href="#p3">3. AgentCore 13종</a>
+  <a class="sub" href="#building">건물 비유</a>
+  <a class="sub" href="#rt-vs-h">Runtime vs Harness</a>
+  <a href="#verify">4. 노트 검증표</a>
+  <a href="#review">5. 복습 문제</a>
+  <a href="#unknown">6. 확인하지 못한 항목</a>
+  <a href="#sources">7. 출처</a>
+</aside>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">리포랩 3기 · DAY 5 WORKBOOK</div>
+  <h1>에이전트 통제와 AgentCore,<br>공식 문서로 검증한 정리본</h1>
+  <p class="lead">강의 노트와 슬라이드 2장을 개념별로 재구성하고, 노트에 남은 질문 "AgentCore의 통제와 Guardrails, Harness의 차이?"에 공식 문서로 답했습니다.</p>
+  <div class="meta">
+    <span class="chip">2026-11-05</span>
+    <span class="chip">센터필드 EAST 18층</span>
+    <span class="chip">자료 확인일 2026-12-11</span>
+    <a class="chip" href="../../index.html#day5/summary" target="_top" style="text-decoration:none">요약본 보기</a>
+  </div>
+</header>
+
+<section id="guide">
+  <div class="part">GUIDE</div>
+  <h2>0. 이 워크북 읽는 법</h2>
+  <div class="box note">
+    <h4>알아두실 점</h4>
+    <ul>
+      <li>공식 페이지는 도구로 요약·추출해서 읽었습니다. 서비스 상태(GA·프리뷰)는 <b>배포 전에 원문과 한 번 더 대조</b>해 주세요. 출처는 7장에 있습니다.</li>
+      <li>AgentCore는 2025년 프리뷰 이후 서비스가 계속 추가되고 있고(Policy, Evaluations, Harness 등), 서비스별 상태가 서로 다를 수 있습니다. 아래 내용은 2026-12-11 확인 기준입니다.</li>
+      <li>노트에는 모호한 줄과 빈 항목이 있어 6장에 따로 모았습니다.</li>
+    </ul>
+  </div>
+  <div class="legend">
+    <span><span class="v-ok">일치</span> 공식 문서와 같음</span>
+    <span><span class="v-part">부분 일치·보완</span> 맞지만 추가 설명 필요</span>
+    <span><span class="v-fix">정정</span> 수정이 필요한 내용</span>
+    <span><span class="v-no">확인 못함</span> 근거 찾지 못함</span>
+  </div>
+</section>
+
+<section id="p1">
+  <div class="part">PART 1</div>
+  <h2>1. 에이전트의 구성</h2>
+
+  <h3 id="agent">1-1. 에이전트란</h3>
+  <ul class="tight">
+    <li>agent = 소프트웨어를 만드는 일. LLM이 못하는 일은 tool(소프트웨어)로 해결합니다.</li>
+    <li>"어떤 도구를 어떻게 사용할지 결정하는 것 = agent". 도구 없는 에이전트는 판단의 근거가 없어 정확히 대답하지 못합니다("흰 방에 갇힌 천재").</li>
+    <li>4요소: <b>LLM(판단의 주체), memory, tools, guardrails(policy)</b>.</li>
+  </ul>
+  <p>AWS의 하네스 GA 발표 블로그는 에이전트를 "LLM 에이전트는 도구를 루프로 실행해 목표를 달성한다"는 한 줄 정의로 소개합니다(Simon Willison의 정의를 인용). 노트의 설명과 같은 방향입니다. 공식 harness 문서는 모든 에이전트에 <b>모델을 호출하고 도구를 고르고 결과를 되돌리고 컨텍스트를 관리하고 실패를 처리하는 오케스트레이션 루프</b>가 있다고 설명합니다.</p>
+
+  <h3 id="mcp">1-2. MCP</h3>
+  <p>노트: "mcp → protocol", 그 아래 "mhs(module hardware system) → anthropic을 hw에 연결".</p>
+  <div class="box fix">
+    <h4>확인 필요</h4>
+    <ul>
+      <li>MCP는 <b>Model Context Protocol</b>(모델과 외부 도구·데이터를 잇는 개방형 프로토콜)의 약자입니다. 이는 Day 2 워크북에서 modelcontextprotocol.io로 확인한 내용입니다.</li>
+      <li>"mhs (module hardware system)"이라는 표기는 MCP의 정식 명칭과 다르고, 이 이름의 표준이나 서비스를 찾지 못했습니다. 필기 과정의 오기이거나 강의 중 별도 맥락의 설명일 수 있어 <b>단정하지 않았습니다.</b> "anthropic을 hw에 연결"도 같은 이유로 확인하지 못했습니다.</li>
+    </ul>
+  </div>
+  <p>AgentCore에서 MCP는 Gateway가 맡습니다. 공식 문서는 Gateway가 MCP 서버에 연결하고 API와 Lambda를 MCP 호환 도구로 변환하는 <b>에이전트의 단일 접점</b>이라고 설명합니다.</p>
+
+  <h3 id="hosting">1-3. 웹페이지를 올릴 때의 보안 → CloudFront</h3>
+  <p>노트: "webpage 올릴 때 보안 등의 이슈 → edge network 사용 필요 = CloudFront". Day 4 워크북 1-3과 같은 구성입니다. 공식 지식 센터는 S3 정적 사이트를 CloudFront로 서비스하는 구성으로 ① REST API 엔드포인트 + 원본 액세스 제어(OAC, 권장) ② 웹사이트 엔드포인트 + 퍼블릭 접근을 안내하며, OAC로 접근을 제한하는 것이 모범 사례이고 OAI는 레거시라고 설명합니다. 즉 CloudFront는 HTTPS 제공뿐 아니라 <b>버킷을 직접 공개하지 않고 CloudFront로만 열 수 있게</b> 해 줍니다.</p>
+</section>
+
+<section id="p2">
+  <div class="part">PART 2</div>
+  <h2>2. 통제는 모델 밖에서</h2>
+
+  <h3 id="why">2-1. 왜 시스템 프롬프트로는 부족한가</h3>
+  <p>노트: "행동 통제를 system prompt에 넣을 수는 있는데 믿을 수 없음. 시스템 프롬프트를 악용한 공격이 너무 많음. 정책을 모델이 판단하는 것이 아니라 모델 밖에서 판단."</p>
+  <p>AWS 블로그(Policy 소개)는 같은 취지로 <b>정책을 에이전트 밖으로 완전히 옮겨, 에이전트가 도구를 호출하기 전에 Gateway에서 강제</b>한다고 설명합니다. 이렇게 하면 도구 호출 코드의 모든 줄을 보안 경계로 취급하지 않아도 되고, 능력 구현에 집중할 수 있다는 것입니다. 모델의 판단은 확률적이어서 프롬프트 지시가 항상 지켜진다는 보장이 없는 반면, 모델 밖의 규칙 평가는 같은 입력에 같은 결과를 내는 <b>결정적(deterministic)</b> 방식이라는 점이 핵심입니다.</p>
+
+  <h3 id="policy">2-2. AgentCore Policy가 하는 일</h3>
+  <ul class="tight">
+    <li>Gateway를 거치는 <b>모든 에이전트 행동(도구 호출)을 에이전트 코드 바깥 경계에서 가로채 평가</b>합니다. 에이전트가 어떻게 구현되었는지와 무관하게 일관되고 결정적으로 강제됩니다(공식 문서).</li>
+    <li>정책 언어는 <b>Cedar</b>(AWS의 오픈소스 정책 언어). "누가(principal) 어떤 도구(action)를 어떤 게이트웨이(resource)에 대해 어떤 조건에서" 허용·금지하는 선언문입니다. 정책은 스키마에 대해 검증됩니다. 문서 일부는 Cedar와 호환되는 Dogwood라는 언어도 언급합니다.</li>
+    <li>AWS 보안 블로그: Policy를 Gateway에 연결하면 <b>기본적으로 모두 차단</b>하고 허용 정책이 있는 것만 통과합니다.</li>
+    <li>IT 비유: <b>API Gateway 앞의 인가(authorization) 규칙·IAM 정책</b>과 같은 위치입니다. 앱 코드가 아니라 문 앞에서 검사합니다.</li>
+  </ul>
+  <div class="box note">
+    <h4>서비스 상태</h4>
+    <p style="margin:0">Policy와 Evaluations는 2025-12-02에 프리뷰로 발표되었습니다(AWS What's New). 이후 GA 여부는 이번 조사에서 확인하지 못했습니다. 도입 전에 현재 상태와 리전별 지원을 공식 문서에서 확인하세요.</p>
+  </div>
+
+  <h3 id="q-diff">2-3. [노트 질문] AgentCore의 통제(Policy)와 Guardrails, Harness의 차이?</h3>
+  <div class="tw"><table>
+    <thead><tr><th>구분</th><th>무엇을 통제·담당하나</th><th>어디서 동작하나</th><th>판단 방식</th></tr></thead>
+    <tbody>
+      <tr><td>AgentCore Policy</td><td><b>행동</b>: 어떤 도구를 호출해도 되는가</td><td>AgentCore Gateway에서 도구 호출 직전</td><td>Cedar 규칙, 결정적 허용·차단</td></tr>
+      <tr><td>Bedrock Guardrails</td><td><b>말</b>: 입력 프롬프트와 모델 응답에 유해 콘텐츠·금지 주제·민감정보(PII) 등이 있는가</td><td>모델 입력과 응답 구간</td><td>콘텐츠 필터·주제 분류 등은 모델 기반 탐지(민감정보 필터는 확률적 ML 방식이라고 문서에 명시)</td></tr>
+      <tr><td>AgentCore Harness</td><td><b>통제 장치가 아니라 실행 체계</b>: 모델 호출, 도구 선택, 컨텍스트 관리, 오류 처리를 하는 관리형 에이전트 루프와 환경</td><td>세션마다 격리된 microVM(Runtime 기반)</td><td>설정(모델·도구·스킬·지시문)으로 선언</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="tight">
+    <li><b>Guardrails</b>의 공식 안전장치: 콘텐츠 필터, 금지 주제(denied topics), 민감정보 필터, 단어 필터, 컨텍스트 근거 확인·Automated Reasoning 등. 사용자 입력과 모델 응답을 모두 평가합니다. 예시: 은행 어시스턴트가 불법 투자 조언 주제를 피하도록 설정.</li>
+    <li><b>Guardrails의 범위 주의:</b> 문서에는 Knowledge Bases 조회 시 가드레일이 <b>입력과 LLM이 생성한 응답에만 적용되고, 런타임에 KB에서 가져온 참조 자료에는 적용되지 않는다</b>는 경고가 있습니다. 검색 결과의 내용까지 걸러야 한다면 별도 설계가 필요합니다.</li>
+    <li><b>Harness</b>가 통제와 무관하다는 뜻은 아닙니다. 공식 문서에는 harness의 보안·접근 통제 항목과 에이전트 루프의 정해진 지점에 <b>결정적 검사를 넣는 생명주기 훅(lifecycle hooks)</b>이 있습니다. 다만 Policy처럼 "도구 호출 허용·차단 규칙 엔진"이 아니라, 루프를 돌리는 쪽의 기능입니다.</li>
+    <li>Policy 문서의 핵심 개념 페이지에는 정책 평가 전에 <b>가드레일을 호출해 내용을 검사</b>하는 구성도 언급되어 있어, 두 가지를 함께 쓰는 설계가 가능해 보입니다. 구체적인 구성 방법은 확인하지 못했습니다.</li>
+  </ul>
+  <div class="box note">
+    <h4>한 문장으로</h4>
+    <p style="margin:0"><b>Guardrails = 말을 거르는 필터, Policy = 행동(도구 호출)을 막는 문지기, Harness = 에이전트를 돌리는 몸통.</b> 노트의 "말과 행동에 대한 통제"는 앞의 둘에 해당하고, Harness는 그와 다른 층위입니다.</p>
+  </div>
+</section>
+
+<section id="p3">
+  <div class="part">PART 3</div>
+  <h2>3. AgentCore 13종</h2>
+
+  <h3 id="building">3-1. 사무실 건물과 총무팀 비유</h3>
+  <p>슬라이드 비유: 내 PC는 집 거실(혼자 쓸 때는 충분하지만 고객 수천 명을 맞이하려면 출입증·전화선·서류함·CCTV·규정이 없음), AgentCore는 사무실 건물과 총무팀입니다. 에이전트의 두뇌와 일하는 방식은 그대로 두고, 회사에서 안전하게 일할 "장소와 제도"를 제공합니다.</p>
+  <div class="tw"><table>
+    <thead><tr><th>층</th><th>구성요소</th><th>공식 설명(요지)</th></tr></thead>
+    <tbody>
+      <tr><td>4F 관리실</td><td>Observability / Policy / Evaluations / Optimization</td><td>단계별 실행 추적·디버깅(OpenTelemetry) / 도구 호출 규칙 통제(Cedar) / LLM-as-a-Judge 등 자동 채점 / trace 기반 개선 추천과 A/B 테스트</td></tr>
+      <tr><td>3F 장비실</td><td>Browser / Code Interpreter</td><td>관리형 클라우드 브라우저로 웹 작업 / 격리 샌드박스에서 분석 코드 실행</td></tr>
+      <tr><td>2F 통신·보안실</td><td>Gateway / Identity / Payments</td><td>API·Lambda를 MCP 도구로 변환·기존 MCP 서버 연결 / 기존 IdP와 연동한 인증·접근 관리 / 에이전트 결제(프리뷰로 안내됨)</td></tr>
+      <tr><td>1F 사무 공간</td><td>Runtime / Harness / Memory</td><td>세션 격리 서버리스 실행, 장시간 비동기 작업 / 모델·도구·프롬프트만 지정하면 도는 관리형 루프 / 멀티턴 단기 기억과 세션을 넘는 장기 기억</td></tr>
+      <tr><td>로비</td><td>AWS Agent Registry</td><td>사내 에이전트·도구 명부(누가 무슨 일을 하는지 등록·승인·검색)</td></tr>
+    </tbody>
+  </table></div>
+  <p>콘솔 화면(슬라이드 2번째)에는 이와 같은 메뉴가 보입니다: Overview, Agents, Playground, Observability, Connections(Browser, Code Interpreter, Knowledge Bases, Outbound Auth, Payments), Resources(Memory, Evaluations, Gateways, Policy, Capacity providers, Optimizations), Registry. Knowledge Bases 화면은 KB를 만들고(관리형 KB 또는 자체 벡터 스토어), Gateway 타깃으로 에이전트에 연결하고, 성능을 평가하는 3단계를 안내합니다.</p>
+  <p>AWS FAQ의 서비스 나열(Runtime, Memory, Gateway, Browser, Code Interpreter, Identity, Observability, Evaluations, Policy)과 슬라이드의 13종은 Harness, Optimization, Payments, Registry가 더해진 구성이라 보입니다. 슬라이드 문구 중 "13종"의 세부 구성은 AWS 문서에서 하나하나 대조하지는 않았습니다.</p>
+
+  <h3 id="rt-vs-h">3-2. Runtime vs Harness</h3>
+  <p>노트: "직접 만드는 것이 편하다 = runtime / 다 만들어져 있는 것이 편하다 = harness".</p>
+  <ul class="tight">
+    <li><b>Runtime:</b> 프레임워크(Strands, LangGraph, CrewAI, OpenAI Agents SDK 등)와 모델에 구애받지 않고 <b>내가 만든 에이전트 코드를 올려 실행</b>하는 서버리스 환경.</li>
+    <li><b>Harness:</b> 모델·도구·스킬·지시문을 선언하면 AWS가 루프를 실행. 세션마다 격리된 microVM(Runtime 기반), 모델 전환 가능, 설정으로 변경. 별도 요금은 없고 사용한 기반 기능에 대해서만 과금(공식 문서). 2026-06-17 GA 발표. 설정만으로 부족하면 <b>Strands 코드로 내보내(export) Runtime에서 실행</b>할 수 있습니다.</li>
+  </ul>
+  <p>노트의 구분은 공식 문서의 관계(harness는 Runtime 위에 구축된 관리형 추상화)와 일치합니다. 공식 문서에 "AgentCore harness vs. Runtime" 비교 페이지가 있으나 이번 조사에서 본문까지는 읽지 못했습니다.</p>
+</section>
+
+<section id="verify">
+  <div class="part">VERIFICATION</div>
+  <h2>4. 강의 노트 검증표</h2>
+  <p>노트의 주요 주장을 공식 문서와 대조했습니다. 강의가 틀렸다는 뜻이 아니라, 필기 과정에서 생길 수 있는 모호함을 걸러내려는 목적입니다.</p>
+  <div class="tw"><table>
+    <thead><tr><th>노트의 내용</th><th>판정</th><th>근거·비고</th></tr></thead>
+    <tbody>
+      <tr><td>웹페이지 올릴 때 보안 → CloudFront</td><td class="v-ok">일치</td><td>CloudFront + OAC가 S3 정적 사이트의 권장 구성</td></tr>
+      <tr><td>agent는 도구를 쓰는 소프트웨어, 도구 선택을 결정</td><td class="v-ok">일치</td><td>harness 문서의 오케스트레이션 루프(도구 선택) 설명과 부합</td></tr>
+      <tr><td>agent 4요소: LLM, memory, tools, guardrails</td><td class="v-part">관찰 기록</td><td>강의의 분류. 공식 문서는 Runtime·Memory·Gateway·Identity·Policy 등 서비스 단위로 설명</td></tr>
+      <tr><td>MCP = protocol</td><td class="v-ok">일치</td><td>Model Context Protocol. Day 2 워크북 확인</td></tr>
+      <tr><td>mhs (module hardware system) → anthropic을 hw에 연결</td><td class="v-no">확인 못함</td><td>해당 명칭·정의를 찾지 못함. 필기 오기 가능성</td></tr>
+      <tr><td>agentcore = policy service → 도구를 통제</td><td class="v-ok">일치</td><td>Policy가 Gateway에서 도구 호출을 평가</td></tr>
+      <tr><td>system prompt 통제는 믿을 수 없고, 정책은 모델 밖에서 판단</td><td class="v-ok">일치</td><td>AWS 블로그·문서: 정책을 에이전트 밖으로 옮겨 결정적으로 강제</td></tr>
+      <tr><td>내보내면 안 되는 내용·응답을 통제 (guardrails)</td><td class="v-ok">일치</td><td>Guardrails는 입력과 응답을 평가(금지 주제·민감정보 등)</td></tr>
+      <tr><td>직접 만드는 것 = runtime, 다 만들어진 것 = harness</td><td class="v-ok">일치</td><td>harness는 Runtime 위의 관리형 추상화. Strands 코드로 export 가능</td></tr>
+      <tr><td>AgentCore 평가 = evaluation</td><td class="v-ok">일치</td><td>Evaluations: LLM-as-a-Judge·커스텀 평가기</td></tr>
+      <tr><td>Runtime에는 Gateway가 필요</td><td class="v-part">부분 확인</td><td>Gateway는 도구 연결을 위한 별도 서비스로, 필요한 도구가 있을 때 쓰는 구성. 필수 의존인지는 확인하지 못함</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="review">
+  <div class="part">REVIEW</div>
+  <h2>5. 복습 문제</h2>
+  <p>동료와 함께 풀어 보세요. 질문을 누르면 답이 열립니다.</p>
+
+  <details><summary>Q1. "도구가 없는 에이전트는 흰 방에 갇힌 천재"라는 말의 뜻은?</summary>
+    <p>판단은 할 수 있지만 판단의 근거(데이터·행동 수단)가 없어 정확한 일을 할 수 없다는 뜻입니다. 에이전트는 도구를 어떻게 쓸지 결정하는 존재입니다.</p></details>
+
+  <details><summary>Q2. 왜 에이전트의 행동 통제를 시스템 프롬프트에만 맡기면 안 되나요?</summary>
+    <p>모델이 판단하는 방식은 확률적이고 시스템 프롬프트를 악용하는 공격이 많기 때문입니다. 정책은 모델 밖(도구 호출 직전)에서 결정적으로 평가해야 합니다.</p></details>
+
+  <details><summary>Q3. Policy, Guardrails, Harness를 한 줄씩 구분해 보세요.</summary>
+    <p>Policy는 도구 호출을 허용·차단하는 문지기(Cedar, Gateway), Guardrails는 입력·응답의 유해·금지 내용과 민감정보를 거르는 필터, Harness는 모델 호출·도구 선택·컨텍스트 관리를 해 주는 관리형 에이전트 루프입니다.</p></details>
+
+  <details><summary>Q4. Knowledge Bases에서 검색해 온 문서의 내용까지 Guardrails가 걸러 주나요?</summary>
+    <p>공식 문서는 그렇지 않다고 경고합니다. 가드레일은 입력과 LLM이 생성한 응답에 적용되고, KB에서 가져온 참조 자료에는 적용되지 않습니다.</p></details>
+
+  <details><summary>Q5. Runtime과 Harness 중 무엇을 고를지 판단 기준은?</summary>
+    <p>내가 만든 코드를 올려 직접 제어하고 싶으면 Runtime, 모델·도구·지시문 선언만으로 빠르게 시작하고 싶으면 Harness입니다. Harness는 필요하면 Strands 코드로 내보내 Runtime에서 실행할 수 있습니다.</p></details>
+
+  <details><summary>Q6. AgentCore를 "사무실 건물"에 비유하면 Policy와 Gateway는 각각 무엇인가요?</summary>
+    <p>Policy는 4층 관리실의 결재 규정, Gateway는 2층 통신·보안실의 사내 교환대입니다.</p></details>
+</section>
+
+<section id="unknown">
+  <div class="part">LIMITS</div>
+  <h2>6. 확인하지 못한 항목</h2>
+  <p>정확한 정보를 찾지 못한 항목은 아래에 모았습니다. 위 본문에서는 단정하지 않았습니다.</p>
+  <ul class="tight">
+    <li>노트의 "mhs (module hardware system) → anthropic을 hw에 연결" — 해당 명칭·정의를 찾지 못함</li>
+    <li>"3. AgentCore"의 "Memory &gt;" 항목 — 노트에 내용이 없음</li>
+    <li>노트 속 "아젠다" 항목은 비어 있음</li>
+    <li>AgentCore Policy·Evaluations의 현재 GA 여부(2025-12 프리뷰 이후 상태), Payments의 현재 상태</li>
+    <li>슬라이드 13종 구성요소의 세부 목록을 공식 문서와 하나씩 대조하지는 않음</li>
+    <li>"Runtime에는 Gateway가 필요"의 정확한 의미(필수 의존인지, 도구 연결 시의 구성인지)</li>
+    <li>Policy와 Guardrails를 결합하는 구체적 구성 방법(문서에 언급은 있으나 상세는 읽지 못함)</li>
+    <li>공식 "AgentCore harness vs. Runtime" 비교 페이지의 본문</li>
+    <li>노트 상단 "관련 링크"의 페이지 내용 — 열어 보지 않음</li>
+  </ul>
+</section>
+
+<section id="sources">
+  <div class="part">SOURCES</div>
+  <h2>7. 출처 (확인일 2026-12-11)</h2>
+  <h4>공식 문서·AWS 공식 블로그</h4>
+  <ul class="src-list">
+    <li>Policy in Amazon Bedrock AgentCore — <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html">https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html</a></li>
+    <li>Policy core concepts — <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-core-concepts.html">https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-core-concepts.html</a></li>
+    <li>Secure AI agents with Policy in Amazon Bedrock AgentCore (AWS Blog) — <a href="https://aws.amazon.com/blogs/machine-learning/secure-ai-agents-with-policy-in-amazon-bedrock-agentcore">https://aws.amazon.com/blogs/machine-learning/secure-ai-agents-with-policy-in-amazon-bedrock-agentcore</a></li>
+    <li>Why Policy in AgentCore chose Cedar (AWS Security Blog) — <a href="https://aws.amazon.com/blogs/security/why-policy-in-amazon-bedrock-agentcore-chose-cedar-for-securing-agentic-workflows/">https://aws.amazon.com/blogs/security/why-policy-in-amazon-bedrock-agentcore-chose-cedar-for-securing-agentic-workflows/</a></li>
+    <li>AgentCore Policy·Evaluations 프리뷰 발표(2025-12-02) — <a href="https://aws.amazon.com/about-aws/whats-new/2025/12/amazon-bedrock-agentcore-policy-evaluations-preview">https://aws.amazon.com/about-aws/whats-new/2025/12/amazon-bedrock-agentcore-policy-evaluations-preview</a></li>
+    <li>AgentCore harness — <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness.html">https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness.html</a></li>
+    <li>AgentCore harness GA 발표(2026-06-17) — <a href="https://aws.amazon.com/about-aws/whats-new/2026/06/amazon-bedrock-agentcore-harness-generally-available">https://aws.amazon.com/about-aws/whats-new/2026/06/amazon-bedrock-agentcore-harness-generally-available</a></li>
+    <li>AgentCore harness GA 블로그 — <a href="https://aws.amazon.com/blogs/machine-learning/amazon-bedrock-agentcore-harness-is-now-generally-available-go-from-idea-to-production-grade-agent-in-minutes/">https://aws.amazon.com/blogs/machine-learning/amazon-bedrock-agentcore-harness-is-now-generally-available-go-from-idea-to-production-grade-agent-in-minutes/</a></li>
+    <li>What is Amazon Bedrock AgentCore? — <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html">https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html</a></li>
+    <li>Amazon Bedrock AgentCore FAQ — <a href="https://aws.amazon.com/bedrock/agentcore/faqs/">https://aws.amazon.com/bedrock/agentcore/faqs/</a></li>
+    <li>Amazon Bedrock Guardrails — <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html">https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html</a></li>
+    <li>Guardrails components — <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-components.html">https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-components.html</a></li>
+    <li>Query a knowledge base and retrieve data(가드레일 적용 범위 경고) — <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve.html">https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve.html</a></li>
+    <li>How do I use CloudFront to serve a static website hosted on S3? — <a href="https://repost.aws/knowledge-center/cloudfront-serve-static-website">https://repost.aws/knowledge-center/cloudfront-serve-static-website</a></li>
+    <li>Model Context Protocol · Introduction (Day 2 워크북에서 확인) — <a href="https://modelcontextprotocol.io/introduction">https://modelcontextprotocol.io/introduction</a></li>
+  </ul>
+  <h4>원본</h4>
+  <ul class="src-list"><li>리포랩 3기 Day 5 강의 노트와 삽입 이미지 (2026-11-05)</li></ul>
+  <div class="box note">
+    <h4>다른 Day와의 연계</h4>
+    <p style="margin:0">Gateway·MCP는 Day 2, 부품 구성과 Harness 개념은 Day 3, CloudFront 구성은 Day 4 워크북과 이어집니다.</p>
+  </div>
+</section>
+
+<footer>
+  <p>이 워크북은 강의 노트를 재구성한 학습 정리본이며 강의 자료 원문이 아닙니다. 요약만 필요하면 <a href="../../index.html#day5/summary" target="_top">Day 5 요약본</a>을 참고하세요.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

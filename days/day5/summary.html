@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>리포랩 3기 Day 5 요약</title>
+<meta name="description" content="에이전트의 구성요소, 통제(Policy·Guardrails), AgentCore — 하루 교육 흐름 요약본">
+<link rel="stylesheet" href="../../assets/lipolab.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">리포랩 3기 · DAY 5 요약본</div>
+  <h1>에이전트는 도구를 쓰는 소프트웨어,<br>통제는 모델 밖에서 한다</h1>
+  <p class="lead">"도구가 없는 에이전트는 흰 방에 갇힌 천재와 같다." 오늘은 에이전트의 구성요소를 정리하고, 왜 정책을 모델 밖에서 판단해야 하는지, AgentCore가 그 역할을 어떻게 나눠 맡는지 배웠습니다.</p>
+  <div class="meta">
+    <span class="chip">2026-11-05</span>
+    <span class="chip">센터필드 EAST 18층</span>
+    <span class="chip warm">읽는 시간 약 6분</span>
+    <a class="chip gold" href="#p1" style="text-decoration:none">강의 내용으로 바로가기</a>
+  </div>
+</header>
+
+<section id="qna">
+  <div class="eyebrow">Q&amp;A</div>
+  <h2>강의 듣기 전, 이런 게 궁금하셨죠?</h2>
+  <p>강의를 듣기 전에 흔히 하게 되는 질문 10개입니다. 답은 모두 이번 강의에서 다룬 내용입니다.</p>
+  <div class="qa-tools">
+    <button type="button" id="qa-open">모두 펼치기</button>
+    <button type="button" id="qa-close">모두 접기</button>
+  </div>
+
+  <details><summary>Q1. 에이전트는 챗봇(LLM)과 뭐가 다른가요?</summary>
+    <p>에이전트는 <b>소프트웨어를 만드는 일</b>입니다. LLM이 못하는 일을 도구(역시 소프트웨어)를 사용해 해결하고, <b>어떤 도구를 어떻게 쓸지 결정하는 것</b>이 에이전트입니다. 도구가 없는 에이전트는 판단의 근거가 없어 아무것도 정확하게 대답할 수 없습니다(흰 방에 갇힌 천재).</p></details>
+
+  <details><summary>Q2. 에이전트에는 무엇이 들어가나요?</summary>
+    <p>네 가지입니다. <b>LLM</b>(판단의 주체), <b>memory</b>(기억), <b>tools</b>(도구), <b>guardrails/policy</b>(통제)입니다.</p></details>
+
+  <details><summary>Q3. MCP가 뭐예요?</summary>
+    <p>에이전트가 도구와 연결되는 <b>프로토콜</b>(표준 규격)입니다. Day 2에서 직접 연결해 봤던 그 MCP입니다. 노트에는 약자 풀이가 잘못 적힌 것으로 보이는 줄이 있어 워크북에서 따로 짚었습니다.</p></details>
+
+  <details><summary>Q4. 웹페이지를 올릴 때 보안은 어떻게 챙기나요?</summary>
+    <p>웹페이지를 올릴 때의 보안 이슈 때문에 <b>엣지 네트워크(CloudFront)</b>를 사용해야 한다는 것이 강의의 안내였습니다. Day 4에서 배운 CloudFront 앞단 구성과 이어집니다.</p></details>
+
+  <details><summary>Q5. 에이전트가 하면 안 되는 행동은 시스템 프롬프트에 적어 두면 되지 않나요?</summary>
+    <p>넣을 수는 있지만 <b>믿을 수 없습니다.</b> 시스템 프롬프트를 악용한 공격이 너무 많기 때문입니다. 그래서 정책을 모델이 판단하게 하지 않고 <b>모델 밖에서 판단</b>합니다.</p></details>
+
+  <details><summary>Q6. AgentCore의 통제(Policy)와 Guardrails, Harness는 뭐가 다른가요?</summary>
+    <p>노트에 남은 질문이며 워크북에서 공식 문서로 답했습니다. 요약하면, <b>Policy</b>는 "어떤 도구를 호출해도 되는가"를 규칙으로 결정적으로 허용·차단하고, <b>Guardrails</b>는 "말(입력·응답)에 내보내면 안 되는 내용이 있는가"를 거르고, <b>Harness</b>는 통제 장치가 아니라 에이전트를 돌리는 루프와 환경(관리형)입니다.</p></details>
+
+  <details><summary>Q7. 에이전트의 "행동 통제"와 "말 통제"는 어떻게 나뉘나요?</summary>
+    <p>강의에서는 Guardrails와 Policy가 <b>말과 행동에 대한 통제</b>를 맡는다고 했습니다. 내보내면 안 되는 내용·응답을 통제하는 것(말)과 에이전트의 행동을 통제하는 것(행동 = agent policy)입니다.</p></details>
+
+  <details><summary>Q8. Runtime과 Harness 중 무엇을 써야 하나요?</summary>
+    <p>기준은 편의입니다. <b>직접 만드는 것이 편하면 Runtime, 다 만들어져 있는 것이 편하면 Harness</b>입니다.</p></details>
+
+  <details><summary>Q9. AgentCore에는 무슨 구성요소가 있나요? 한 번에 이해하는 방법이 있나요?</summary>
+    <p>슬라이드는 13종을 <b>"사무실 건물과 총무팀"</b> 비유로 정리했습니다. 내 PC는 집 거실이고, AgentCore는 회사 건물입니다. 로비(안내 데스크, 에이전트 명부), 1층(사무 공간: Runtime·Harness·Memory), 2층(통신·보안: Gateway·Identity·Payments), 3층(장비실: Browser·Code Interpreter), 4층(관리실: Observability·Policy·Evaluations·Optimization). 필요한 층만 골라 쓰면 됩니다.</p></details>
+
+  <details><summary>Q10. 용어를 꼭 알아야 하나요?</summary>
+    <p>네. 강의의 마지막 메시지가 "용어를 알고 있어야 잘 시킬 수 있다"였습니다. Memory, Runtime(Gateway 필요), Guardrails·Policy(말과 행동 통제), Evaluation(AgentCore에 대한 평가)의 역할을 구분해 두면 에이전트에게 정확히 지시할 수 있습니다.</p></details>
+</section>
+
+<section>
+  <h2>오늘 꼭 가져갈 3가지</h2>
+  <ol class="steps">
+    <li><b>에이전트 = LLM + memory + tools + guardrails(policy).</b> 어떤 도구를 어떻게 쓸지 결정하는 것이 에이전트입니다.</li>
+    <li><b>통제는 모델 밖에서.</b> 시스템 프롬프트에 규칙을 적는 것만으로는 믿을 수 없으니, 도구 호출을 모델 밖에서 판단합니다.</li>
+    <li><b>직접 만들면 Runtime, 만들어진 것을 쓰면 Harness.</b> 나머지 부품은 필요한 것만 골라 씁니다.</li>
+  </ol>
+</section>
+
+<nav class="flow" aria-label="하루의 흐름">
+  <a href="#p1"><div class="n">PART 1 · 이해</div><div class="q">에이전트란</div><div class="d">구성요소와 도구의 필요성</div></a>
+  <a href="#p2"><div class="n">PART 2 · 통제</div><div class="q">모델 밖 정책</div><div class="d">Policy · Guardrails · MCP</div></a>
+  <a href="#p3"><div class="n">PART 3 · 도구</div><div class="q">AgentCore</div><div class="d">Runtime vs Harness, 13종</div></a>
+</nav>
+
+<section id="p1">
+  <div class="eyebrow">PART 1</div>
+  <h2>에이전트란 무엇인가</h2>
+  <div class="one">어떤 도구를 어떻게 쓸지 결정하는 것이 에이전트다.</div>
+  <ul class="tight">
+    <li>웹페이지를 올릴 때 보안 이슈 → 엣지 네트워크(CloudFront) 사용.</li>
+    <li>agent는 소프트웨어를 만드는 일. LLM이 못하는 일은 tool(소프트웨어)을 써서 해결합니다.</li>
+    <li>도구가 없는 에이전트는 "흰 방에 갇힌 천재" — 판단의 근거가 없어 정확히 대답할 수 없습니다.</li>
+  </ul>
+  <div class="grid2">
+    <div class="card"><h4>LLM</h4><p style="margin:0">판단의 주체</p></div>
+    <div class="card"><h4>Memory</h4><p style="margin:0">기억</p></div>
+    <div class="card"><h4>Tools</h4><p style="margin:0">LLM이 못하는 일을 해결하는 소프트웨어. MCP로 연결</p></div>
+    <div class="card"><h4>Guardrails (Policy)</h4><p style="margin:0">말과 행동에 대한 통제</p></div>
+  </div>
+</section>
+
+<section id="p2">
+  <div class="eyebrow">PART 2</div>
+  <h2>통제는 왜 모델 밖에서 하나</h2>
+  <ol class="steps">
+    <li><b>보안에서는 AI 통제가 중요합니다.</b> AgentCore의 policy 서비스가 도구를 통제합니다.</li>
+    <li><b>시스템 프롬프트 통제는 믿을 수 없습니다.</b> 넣을 수는 있지만, 시스템 프롬프트를 악용한 공격이 너무 많습니다.</li>
+    <li><b>그래서 정책을 모델이 판단하지 않고 모델 밖에서 판단합니다.</b> 모델이 무슨 말을 하든 도구 호출 직전에 규칙이 허용·차단합니다.</li>
+  </ol>
+  <div class="grid2">
+    <div class="card"><h4>말의 통제</h4><p style="margin:0">내보내면 안 되는 내용과 응답을 통제 (Guardrails)</p></div>
+    <div class="card"><h4>행동의 통제</h4><p style="margin:0">에이전트의 행동(도구 호출)을 통제 (agent policy)</p></div>
+  </div>
+  <div class="fix">
+    <h4>노트의 모호한 줄 (워크북 참고)</h4>
+    <ul>
+      <li>MCP 아래에 "mhs(module hardware system) → anthropic을 hw에 연결"이라고 적힌 줄은 일반적인 MCP 설명과 달라 보입니다. 요약에는 반영하지 않았습니다.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="p3">
+  <div class="eyebrow">PART 3</div>
+  <h2>AgentCore — 사무실 건물과 총무팀</h2>
+  <p>내 PC가 "집 거실"이라면, 혼자 쓸 때는 충분하지만 고객 수천 명을 맞이하려면 출입증·전화선·서류함·CCTV·규정이 필요합니다. AgentCore는 그 <b>"장소와 제도"</b>를 제공합니다. 에이전트의 두뇌와 일하는 방식은 그대로 두고요.</p>
+  <div class="tw"><table>
+    <thead><tr><th>층</th><th>비유</th><th>구성요소</th></tr></thead>
+    <tbody>
+      <tr><td>4F</td><td>관리실: CCTV·근무 기록, 결재 규정, 품질 평가, 코칭·개선 제안</td><td>Observability / Policy / Evaluations / Optimization</td></tr>
+      <tr><td>3F</td><td>장비실: 전용 브라우저 PC, 계산실</td><td>Browser / Code Interpreter</td></tr>
+      <tr><td>2F</td><td>통신·보안실: 사내 교환대, 출입증과 위임장, 한도 있는 법인카드(프리뷰)</td><td>Gateway / Identity / Payments</td></tr>
+      <tr><td>1F</td><td>사무 공간: 빈 사무실 임대, 풀옵션 입주 사무실, 서류 보관함</td><td>Runtime / Harness / Memory</td></tr>
+      <tr><td>로비</td><td>안내 데스크: 사내 에이전트·도구 명부</td><td>AWS Agent Registry</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="tight">
+    <li><b>직접 만드는 것이 편하다 = Runtime</b>(빈 사무실을 빌려 내가 꾸민다) / <b>다 만들어져 있는 것이 편하다 = Harness</b>(풀옵션 사무실에 입주).</li>
+    <li>Runtime은 Gateway가 필요하고, Guardrails·Policy는 말과 행동의 통제, Evaluation은 AgentCore에 대한 평가입니다.</li>
+    <li>층(부품)은 필요한 것만 골라 쓸 수 있습니다. 전부 입주하지 않아도 됩니다.</li>
+  </ul>
+  <div class="fix">
+    <h4>노트의 미완성 항목</h4>
+    <ul>
+      <li>"3. AgentCore"의 "Memory &gt;" 항목은 설명이 비어 있습니다.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <p>이 요약본은 강의 노트(2026-11-05)와 노트에 삽입된 강의 자료 이미지 2장을 바탕으로 정리했습니다.</p>
+  <p>Policy · Guardrails · Harness의 차이에 대한 공식 문서 확인과 복습 문제는 <a href="../../index.html#day5/workbook" target="_top">Day 5 워크북</a>에서 볼 수 있습니다.</p>
+</footer>
+</div>
+<script>
+(function(){
+  var all=function(o){document.querySelectorAll('#qna details').forEach(function(d){d.open=o})};
+  var a=document.getElementById('qa-open'),b=document.getElementById('qa-close');
+  if(a)a.addEventListener('click',function(){all(true)});
+  if(b)b.addEventListener('click',function(){all(false)});
+})();
+</script>
+</body>
+</html>

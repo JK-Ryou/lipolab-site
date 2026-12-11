@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>리포랩 3기 Day 4 워크북</title>
+<meta name="description" content="벡터 RAG, GraphRAG, Bedrock Knowledge Bases를 공식 문서로 검증·보강한 Day 4 워크북 (부서 공유용)">
+<link rel="stylesheet" href="../../assets/lipolab.css">
+</head>
+<body>
+<div class="layout">
+
+<aside class="toc" aria-label="목차">
+  <b>WORKBOOK 목차</b>
+  <a href="#guide">0. 읽는 법</a>
+  <a href="#p1">1. 에이전트 앱과 AWS 인프라</a>
+  <a class="sub" href="#models">모델 3종</a>
+  <a class="sub" href="#s3https">S3와 HTTPS</a>
+  <a class="sub" href="#serverless">서버리스·VPC</a>
+  <a href="#p2">2. 벡터 RAG</a>
+  <a class="sub" href="#chunk">청킹</a>
+  <a class="sub" href="#embed">임베딩</a>
+  <a href="#p3">3. GraphRAG</a>
+  <a class="sub" href="#triple">트리플·지식 그래프</a>
+  <a class="sub" href="#kgdb">지식 그래프 vs 그래프 DB</a>
+  <a class="sub" href="#design">온톨로지 설계 절차</a>
+  <a class="sub" href="#limits">한계 3가지</a>
+  <a class="sub" href="#usecases">사례별 역할 분담</a>
+  <a href="#p4">4. AWS의 RAG</a>
+  <a class="sub" href="#kb">Knowledge Bases</a>
+  <a class="sub" href="#graphkb">GraphRAG KB</a>
+  <a class="sub" href="#rerank">리랭킹</a>
+  <a class="sub" href="#meta">메타데이터 필터링</a>
+  <a href="#verify">5. 노트 검증표</a>
+  <a href="#review">6. 복습 문제</a>
+  <a href="#unknown">7. 확인하지 못한 항목</a>
+  <a href="#sources">8. 출처</a>
+</aside>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">리포랩 3기 · DAY 4 WORKBOOK</div>
+  <h1>벡터 RAG와 GraphRAG,<br>AWS 구현까지 검증한 정리본</h1>
+  <p class="lead">강의 노트와 삽입 이미지 20장을 개념별로 재구성하고, 공식 문서로 확인한 사실을 덧붙였습니다. 노트에 남은 질문 두 개(지식 그래프 vs 그래프 DB, 리랭킹)에 대한 답도 담았습니다.</p>
+  <div class="meta">
+    <span class="chip">2026-10-29</span>
+    <span class="chip">청라 연수원 Openess Room</span>
+    <span class="chip">자료 확인일 2026-12-11</span>
+    <a class="chip" href="../../index.html#day4/summary" target="_top" style="text-decoration:none">요약본 보기</a>
+  </div>
+</header>
+
+<section id="guide">
+  <div class="part">GUIDE</div>
+  <h2>0. 이 워크북 읽는 법</h2>
+  <div class="box note">
+    <h4>알아두실 점</h4>
+    <ul>
+      <li>공식 페이지는 도구로 요약·추출해서 읽었습니다. 수치(청크 크기, 차원 수 등)와 서비스 상태는 <b>배포 전에 원문과 한 번 더 대조</b>해 주세요. 출처는 8장에 있습니다.</li>
+      <li>슬라이드에만 있고 공식 문서에서 확인하지 못한 수치는 "슬라이드 기준"으로 표시했습니다.</li>
+      <li>AWS 서비스 기능과 지원 리전은 자주 바뀝니다. 아래 내용은 2026-12-11 확인 기준입니다.</li>
+    </ul>
+  </div>
+  <div class="legend">
+    <span><span class="v-ok">일치</span> 공식 문서와 같음</span>
+    <span><span class="v-part">부분 일치·보완</span> 맞지만 추가 설명 필요</span>
+    <span><span class="v-fix">정정</span> 수정이 필요한 내용</span>
+    <span><span class="v-no">확인 못함</span> 근거 찾지 못함</span>
+  </div>
+</section>
+
+<section id="p1">
+  <div class="part">PART 1</div>
+  <h2>1. 에이전트 앱과 AWS 인프라</h2>
+
+  <h3 id="models">1-1. RAG에 쓰이는 모델 3종</h3>
+  <div class="tw"><table>
+    <thead><tr><th>모델</th><th>하는 일</th><th>RAG에서의 위치</th></tr></thead>
+    <tbody>
+      <tr><td>생성형 모델</td><td>자연어를 이해하고 답을 '생성'</td><td>마지막 단계: 찾은 근거로 답 쓰기</td></tr>
+      <tr><td>임베딩 모델</td><td>글을 숫자 좌표(벡터)로 변환</td><td>문서 인덱싱 때와 질문 검색 때 모두</td></tr>
+      <tr><td>리랭킹 모델</td><td>찾은 결과의 순위를 다시 매김</td><td>검색과 생성 사이</td></tr>
+    </tbody>
+  </table></div>
+  <p>IT 비유: 임베딩은 <b>해시 대신 의미를 보존하는 인덱스 키</b>를 만드는 일, 리랭킹은 검색 엔진의 <b>2차 정렬(re-sort)</b>에 가깝습니다.</p>
+
+  <h3>1-2. 일반 애플리케이션 vs 에이전트 애플리케이션</h3>
+  <p>슬라이드는 같은 "직원 조회" 기능을 두 방식으로 그렸습니다. 일반 앱은 S3(화면) → API Gateway → Lambda → DynamoDB 순서를 개발자가 미리 정하고, 에이전트 앱은 상담 에이전트(AgentCore harness)가 AgentCore Gateway를 거쳐 질문마다 직원 조회 도구를 골라 부릅니다. 에이전트 앱에 필요한 5요소는 <b>실행 자리, 기억, 도구 연결, 권한, 관측</b>입니다.</p>
+  <ul class="tight">
+    <li><b>메모리 사용 여부:</b> 메일 자동응대처럼 매번 독립적인 일은 메모리 없는 에이전트로 충분합니다(노트).</li>
+    <li><b>관측 후 개선:</b> 모델 개선은 재훈련과 다른 개념입니다(노트). 공식 개요는 AgentCore Optimization을 Evaluations 위에 구축된 기능으로, 시스템 프롬프트와 도구 설명 최적화를 Gateway 트래픽 분할로 A/B 테스트할 수 있다고 설명합니다. 노트의 "모델 변경"까지 지원하는지는 확인하지 못했습니다.</li>
+    <li><b>AgentCore + RAG = Agentic RAG:</b> 에이전트가 검색을 도구로 골라 쓰는 방식. 슬라이드는 "뒤에 벡터를 붙일지 그래프를 붙일지"가 선택지라고 요약했습니다.</li>
+  </ul>
+
+  <h3 id="s3https">1-3. S3는 http까지만? — 정확히는</h3>
+  <p>노트: "S3: http까지만 지원됨 → https가 되려면 CloudFront 필요".</p>
+  <div class="box fix">
+    <h4>정정·보완</h4>
+    <ul>
+      <li>HTTPS를 지원하지 않는 것은 S3의 <b>정적 웹사이트 엔드포인트</b>(<code>s3-website-리전.amazonaws.com</code> 형식)입니다. AWS 공식 문서는 버킷을 웹사이트 엔드포인트로 구성하면 CloudFront와 S3 사이에도 HTTPS를 쓸 수 없다고 설명합니다.</li>
+      <li>일반 S3 <b>REST API 엔드포인트</b>는 HTTPS를 지원합니다. AWS 지식 센터는 HTTPS가 필요하면 REST API 엔드포인트를 오리진으로 쓰라고 안내하고, 접근 제한에는 원본 액세스 제어(OAC)를 권장합니다(OAI는 레거시).</li>
+      <li>따라서 "웹페이지를 https로 공개 → CloudFront 앞단 배치"는 맞는 설계이고, 노트의 문장은 "정적 웹사이트 엔드포인트는 http만"으로 읽는 것이 정확합니다.</li>
+    </ul>
+  </div>
+
+  <h3 id="serverless">1-4. 글로벌 인프라·VPC·서버리스</h3>
+  <ul class="tight">
+    <li><b>글로벌 인프라:</b> 리전 → 가용 영역(AZ) → 하나 이상의 데이터 센터. 리전 밖에는 엣지 로케이션. 슬라이드는 CloudFront가 사용자 가까운 엣지에서 화면을 전달한다고 설명합니다.</li>
+    <li><b>VPC:</b> 리전 안에 만드는 내 계정 전용 가상 네트워크. 슬라이드의 흐름: 인터넷 → 인터넷 게이트웨이 → 퍼블릭 서브넷(Elastic Load Balancing, 요청 받는 입구) → 프라이빗 서브넷(EC2 업무 서버, 외부에서 직접 닿지 않음).</li>
+    <li><b>PrivateLink:</b> 인터넷을 거치지 않는 연결. VPC 안 프라이빗 IP가 서비스 입구가 됩니다.</li>
+    <li><b>서버리스:</b> 노트의 설명("서버 관리를 AWS가 대신 수행")과 일치합니다. 서버가 없는 것이 아니라 <b>관리 책임이 사용자에게 없는 것</b>입니다.</li>
+  </ul>
+</section>
+
+<section id="p2">
+  <div class="part">PART 2</div>
+  <h2>2. 벡터 RAG</h2>
+  <p>슬라이드가 정리한 RAG의 네 갈래는 벡터 RAG, GraphRAG, 멀티모달 RAG, 에이전틱 RAG입니다. 오늘 실습은 앞의 둘을 같은 문서로 만들어 견줍니다. 노트의 한 줄 요약: "vector = 거리 계산은 가능하지만 관계 해석은 불가."</p>
+
+  <h3 id="chunk">2-1. 청킹</h3>
+  <p>문서를 통째로 임베딩하면 뜻이 흐려지므로, 의미 단위로 나눈 청크가 검색·주입·인용의 단위가 됩니다. 슬라이드의 예: 연차·휴가 규정 문서에서 "미사용 연차는 다음 해로 최대 5일까지 이월…" 부분이 질문 "연차 이월 한도"와 만나는 청크입니다. 검색 결과로 돌아오는 것은 문서가 아니라 <b>청크 하나</b>입니다.</p>
+  <ul class="tight">
+    <li>노트: "일반적으로는 하지 않아도 됨. 다만 RAG 성능이 떨어지면 청킹 전략 점검".</li>
+    <li>슬라이드: 자르는 일은 Knowledge Base가 동기화 때 Default chunking(약 300 토큰 단위)으로 대신 합니다. <b>이 수치는 슬라이드 기준이며, 공식 문서에서 별도로 확인하지는 못했습니다.</b></li>
+    <li>공식 문서에는 계층형(hierarchical) 청킹 설정 시 <code>numberOfResults</code>가 반환할 자식 청크 수를 뜻한다는 설명이 있습니다. 즉 청킹 전략은 선택 가능합니다.</li>
+  </ul>
+
+  <h3 id="embed">2-2. 임베딩</h3>
+  <ul class="tight">
+    <li>텍스트를 수천 차원의 좌표로 바꾸고, 거리와 각도로 연관성을 판단합니다(노트). 슬라이드는 같은 의미는 좌표도 가깝다고 그렸습니다.</li>
+    <li>슬라이드 기준: Amazon Titan Text Embeddings V2, 1,024차원. 텍스트 임베딩은 1,xxx차원, 멀티모달 임베딩은 3,xxx차원 이상(노트). 구체 차원 수는 모델마다 다르므로 공식 모델 카드로 확인이 필요합니다.</li>
+    <li><b>임베딩 모델을 바꾸기 어려운 이유:</b> 인덱스와 검색이 반드시 같은 모델이어야 하므로(슬라이드), 모델을 바꾸면 좌표계가 바뀌어 전체를 다시 인덱싱해야 합니다. Bedrock 공식 문서도 임베딩 모델의 벡터 차원이 벡터 스토어에 지정한 차원과 일치해야 한다고 안내합니다.</li>
+    <li><b>멀티모달 경로:</b> 이미지·표·영상은 ① 먼저 텍스트로 변환(캡션·마크다운 표·트랜스크립트)해서 임베딩하거나 ② 멀티모달 임베딩 모델로 텍스트·이미지·영상을 한 벡터 공간에 직접 놓을 수 있습니다(슬라이드).</li>
+  </ul>
+</section>
+
+<section id="p3">
+  <div class="part">PART 3</div>
+  <h2>3. GraphRAG</h2>
+
+  <h3 id="triple">3-1. 트리플과 지식 그래프</h3>
+  <p>슬라이드의 예시 그래프: 이지우(Employee) -MANAGED_BY→ 한지호(Manager), 이지우 -RUNS_PROJECT→ 적재 파이프라인 현대화(Project) -CONTRACTED_BY→ Beacon Data(Vendor). 노드는 엔티티, 엣지는 방향 있는 관계, 노드는 속성(예: name, studied_city)을 가집니다. <b>트리플(주어, 관계, 객체)이 그래프의 최소 단위이며 문장 하나가 트리플 하나</b>입니다.</p>
+  <p>"이지우가 쓰는 협력사는?" — 엣지를 두 번 따라가면 문서 어디에도 통째로 없는 답이 나옵니다.</p>
+
+  <h3 id="kgdb">3-2. [노트 질문] Knowledge graph vs. Graph DB의 차이?</h3>
+  <p>Day 3 워크북 2-2와 같은 내용입니다. 요약: <b>그래프 DB는 노드·관계를 저장하고 질의하는 소프트웨어(엔진), 지식 그래프는 그 위에 개체·관계·의미를 설계해 담은 데이터와 패턴</b>입니다. 지식 그래프는 보통 그래프 DB에 담지만, 그래프 DB를 쓴다고 모두 지식 그래프는 아닙니다. 자료마다 강조점이 달라 지식 그래프에 온톨로지·추론이 필수인지는 단정하지 않았습니다. 노트의 "요즘은 Knowledge graph를 만들고 agent에 붙여서 사용"은 이 구분과 일치합니다.</p>
+  <div class="box note">
+    <h4>AWS 관점</h4>
+    <p style="margin:0">Amazon Neptune은 속성 그래프(Gremlin, openCypher)와 RDF 그래프(SPARQL)를 모두 지원하는 관리형 그래프 DB입니다. AWS 데이터베이스 블로그는 Neptune에 OWL 온톨로지를 로드해 모델 기반 지식 그래프를 만드는 방법을 소개합니다. 즉 <b>Neptune = 그래프 DB(엔진)</b>, 그 위에 만든 데이터가 <b>지식 그래프</b>입니다.</p>
+  </div>
+
+  <h3 id="design">3-3. 온톨로지 구성요소와 설계 절차</h3>
+  <div class="tw"><table>
+    <thead><tr><th>구성요소</th><th>정의(슬라이드)</th><th>예</th></tr></thead>
+    <tbody>
+      <tr><td>클래스</td><td>개념의 범주. 계층 구조 가능</td><td>직원, 프로젝트, 협력사</td></tr>
+      <tr><td>속성</td><td>클래스의 특성. 데이터 타입·값 범위 제약 가능</td><td>이름, 입사 연도, 연수지</td></tr>
+      <tr><td>관계</td><td>클래스 간 연결. 방향·다중성·역관계</td><td>MANAGED_BY, RUNS_PROJECT, CONTRACTED_BY</td></tr>
+      <tr><td>제약 조건</td><td>논리 규칙으로 유효성 보장(OWL 공리)</td><td>"오피스"는 클래스가 아니라 직원의 속성</td></tr>
+    </tbody>
+  </table></div>
+  <p>노트의 "RDB의 스키마 = GraphDB의 온톨로지"는 쉬운 비유로는 좋지만 완전한 등식은 아닙니다. 스키마가 "어떤 테이블·열이 있는가"라면, 온톨로지는 개념 간 상하위·관계·논리 규칙(추론 가능한 공리)까지 담을 수 있습니다. 노트의 "'나이'는 type: int"는 속성의 데이터 타입 제약에 해당합니다.</p>
+  <ol class="steps">
+    <li><b>질문 모으기</b> — 그래프가 답해야 할 질문을 먼저 적습니다. 관계를 건너는 질문이 설계의 입력입니다.</li>
+    <li><b>명사와 동사 가르기</b> — 명사에서 클래스를, 동사·조사에서 관계를 뽑습니다. 질문에 쓰이지 않는 명사(오피스)는 속성으로 내립니다.</li>
+    <li><b>속성과 제약 정하기</b> — 클래스마다 속성을, 관계마다 출발·도착 클래스와 제약을 문장으로 명시합니다.</li>
+    <li><b>질문으로 검증</b> — 처음 질문을 그래프 위에서 따라가 봅니다. 한 번에 이어지지 않으면 관계가 빠진 것이고, 쓰이지 않는 클래스는 걷어냅니다.</li>
+  </ol>
+
+  <h3 id="limits">3-4. 한계 3가지 (슬라이드)</h3>
+  <div class="tw"><table>
+    <thead><tr><th>한계</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>추출 품질 = 답의 상한</td><td>추출되지 않은 관계는 그래프에 없음. 모델의 오추출·누락이 그대로 검색 결과가 됨. 표본 검증·온톨로지가 방어선</td></tr>
+      <tr><td>갱신 동기화 비용</td><td>문서가 바뀌면 영향받는 엔티티·관계를 추적하는 증분 갱신이 필요. 벡터 인덱스보다 무겁고, 갱신이 밀리면 그래프가 문서보다 낡은 답을 냄</td></tr>
+      <tr><td>질의가 스키마를 전제</td><td>자유 질문을 그래프 질의로 바꾸는 변환 단계가 필요(오류 축 추가). 관리형 KB GraphRAG는 변환을 대신해 주는 대신 스키마 제어를 잃음</td></tr>
+    </tbody>
+  </table></div>
+  <p>공식 문서의 제약과 겹치는 부분: Bedrock Knowledge Bases GraphRAG는 <b>그래프 빌드를 커스터마이즈하는 설정을 지원하지 않습니다.</b> 이것이 "스키마 제어를 잃는다"는 슬라이드 설명과 부합합니다.</p>
+
+  <h3 id="usecases">3-5. 사례별 역할 분담</h3>
+  <p>노트의 GraphRAG 강점 4가지 중 첫 세 가지는 거래 연결 점검, 자금 흐름 추적, 고객 관계 파악입니다. 네 번째(규정 조항 참조)는 노트 문장이 끊겨 있어 "한 조항이 다른 조항을 참조하는 연결"로 추정할 수 있지만 <b>확정하지 않았습니다.</b> 슬라이드 표에서 벡터와 그래프의 분담은 다음과 같습니다.</p>
+  <div class="tw"><table>
+    <thead><tr><th>사례</th><th>벡터 임베딩의 예</th><th>지식 그래프의 예</th></tr></thead>
+    <tbody>
+      <tr><td>금융 상품 상담 도우미</td><td>약관 청크에서 "중도 해지 수수료" 조항 찾기</td><td>(고객)-[보유]-&gt;(상품)-[편입]-&gt;(기초 자산) 노출 질의</td></tr>
+      <tr><td>화면 설계 규칙 점검 ✔</td><td>디자인 가이드에서 "버튼 간격 규칙" 문단 찾기</td><td>(화면)-[포함]-&gt;(구성 요소)-[적용]-&gt;(규칙) 위반 화면 질의</td></tr>
+      <tr><td>조사 보고서 초안 도우미</td><td>주제별 근거 문단을 출처와 함께</td><td>(주장)-[근거]-&gt;(출처)-[발행]-&gt;(기관) 인용 사슬 추적</td></tr>
+      <tr><td>신청 서류 필수 항목 점검</td><td>서류 종류 가릴 때 비슷한 양식 찾기(보조)</td><td>(서류 종류)-[필수]-&gt;(항목)-[증빙]-&gt;(첨부) 누락 판정</td></tr>
+      <tr><td>운영 절차·장애 대응 도우미</td><td>"디스크 가득 찼을 때 조치" 찾기</td><td>(시스템)-[의존]-&gt;(시스템)-[장애]-&gt;(조치) 영향 범위 질의</td></tr>
+      <tr><td>운영 플랫폼 이상 징후 진단</td><td>과거 장애 로그와 비슷한 패턴 찾기</td><td>(서비스)-[배포]-&gt;(노드)-[속함]-&gt;(클러스터) 영향 범위</td></tr>
+    </tbody>
+  </table></div>
+  <p>노트 이미지에서 "화면 설계 규칙 점검"에 체크 표시가 되어 있고 노트에 "UIUX부 케이스"로 적혀 있어 ✔로 표시했습니다. UI/UX 업무에 가장 가까운 사례입니다.</p>
+</section>
+
+<section id="p4">
+  <div class="part">PART 4</div>
+  <h2>4. AWS의 RAG</h2>
+
+  <h3 id="kb">4-1. Bedrock Knowledge Bases와 실습 구성</h3>
+  <p>실습 구성(슬라이드): 직원 → CloudFront(화면 배포) → S3(화면) → API Gateway(POST /chat) → Lambda(규정 답변 함수) → 벡터 Knowledge Base(OpenSearch Serverless) 또는 GraphRAG Knowledge Base(Neptune Analytics). 점선으로 표시된 AgentCore가 이후 이 검색을 도구로 쓰게 됩니다. 같은 문서로 Knowledge Base 둘을 세워 두 방식을 견줍니다.</p>
+  <ul class="tight">
+    <li>노트: "최근 나온 managed 방식 — drive 바로 연결 가능, custom 불가". 공식 문서에는 <b>fully managed knowledge base</b>가 별도 항목으로 있고 기본 reranking이 켜져 있습니다. AgentCore 콘솔 화면에서는 "Managed KB(네이티브 커넥터, 파싱, 벡터 저장, 임베딩 포함)"와 "자체 벡터 스토어 사용"이 선택지로 나옵니다. "drive 바로 연결"이 어떤 커넥터를 뜻하는지는 확인하지 못했습니다.</li>
+    <li>콘솔 화면은 지식 베이스를 Gateway의 타깃으로 추가해 에이전트에 노출하고, Agentic Retrieval 같은 전략을 쓸 수 있다고 안내합니다.</li>
+  </ul>
+
+  <h3 id="graphkb">4-2. GraphRAG Knowledge Base의 동작과 제약</h3>
+  <ul class="tight">
+    <li>AWS 문서: GraphRAG는 문서 안의 <b>엔티티와 구조 요소(예: 섹션 제목) 사이의 관계를 자동으로 식별해 활용</b>합니다. 별도의 그래프 인프라 없이 시작할 수 있고, KB가 그래프의 생성·유지를 관리하며 Neptune Analytics가 그래프와 벡터 저장을 담당합니다. 노트의 "Neptune: 온톨로지 + 벡터"는 정확히는 <b>그래프 + 벡터</b>이며, 사용자가 정의한 OWL 온톨로지를 KB가 쓴다는 설명은 확인하지 못했습니다.</li>
+    <li>동작: 먼저 벡터 검색으로 관련 노드를 찾은 뒤 ① 검색된 청크에 연결된 그래프 노드나 청크 ID를 가져오고 ② 그래프를 순회해 관련 청크를 확장합니다.</li>
+    <li>제약(공식 문서): 데이터 소스는 Amazon S3만 지원, 그래프 빌드 커스터마이즈 설정 미지원, Neptune Analytics 그래프의 자동 확장 미지원, 그래프 자동 구축에 Claude 3 Haiku 선택(컨텍스트 보강 자동 활성화). 지원 리전은 문서에 나열되며 서울이 포함되어 있는지는 해당 페이지의 목록에서 확인하지 못했습니다.</li>
+    <li>노트의 "OpenSearch: 벡터 검색만"은 슬라이드의 "벡터 검색만 vs 온톨로지 + 벡터" 비교와 맞습니다. OpenSearch Serverless는 벡터 인덱스 역할입니다.</li>
+  </ul>
+
+  <h3 id="rerank">4-3. [노트 질문] 리랭킹이 뭐지?</h3>
+  <p><b>리랭킹(reranking)</b>은 1차 검색이 가져온 후보 청크를 질문과 다시 비교해 <b>관련도 순으로 재정렬</b>하는 단계입니다. 1차 벡터 검색은 빠르지만 근사적이어서 뜻이 비슷해 보이는 청크가 위로 올라올 수 있고, 리랭킹 전용 모델이 질문-청크 쌍을 더 정밀하게 채점해 상위 결과를 바로잡습니다. IT 비유로는 검색 엔진의 <b>후보 추출 후 2차 정렬</b>입니다. 이 설명 중 "1차 검색은 근사적이고 2차에서 정밀 채점한다"는 부분은 일반적인 2단계 검색 원리이며, AWS 문서에서 그대로 인용한 문장은 아닙니다.</p>
+  <ul class="tight">
+    <li>공식 문서: Knowledge Bases에서 기본 랭커 대신 <b>리랭킹 모델</b>을 써서 검색 때 소스 청크의 관련도를 매길 수 있습니다(Retrieve API의 <code>rerankingConfiguration</code>에 모델 지정, 반환할 상위 결과 수 설정).</li>
+    <li>fully managed KB는 서비스가 관리하는 리랭킹이 <b>기본값(MANAGED)</b>이고 <code>NONE</code>(끔)과 <code>CUSTOM</code>(직접 고른 Bedrock 리랭킹 모델)을 고를 수 있다고 문서에 적혀 있습니다. 관리형 리랭킹은 관리형 임베딩을 쓰는 KB에서만 가능합니다.</li>
+  </ul>
+
+  <h3 id="meta">4-4. 메타데이터 필터링</h3>
+  <p>노트: "거리를 좁혀주기 위해(검색 대상을 한정)". 공식 설명: 문서의 속성으로 검색 결과를 걸러 <b>포함·제외할 문서를 지정</b>해 정확도를 높입니다. 예: "보험금 청구 방법"을 특정 주(state)의 문서로만 한정. 논리 연산자(AND/OR)를 중첩해 조건을 조합할 수 있습니다. 관리형 KB에서는 <code>startsWith</code>와 <code>stringContains</code> 필터를 지원하지 않습니다.</p>
+  <div class="box note">
+    <h4>"training-content KB" 메모</h4>
+    <p style="margin:0">노트에는 "training-content KB" 아래에 리랭킹과 메타데이터 필터링이 적혀 있습니다. 실습에서 만든 KB 이름으로 보이지만, 그 구성은 확인하지 못했습니다.</p>
+  </div>
+</section>
+
+<section id="verify">
+  <div class="part">VERIFICATION</div>
+  <h2>5. 강의 노트 검증표</h2>
+  <p>노트의 주요 주장을 공식 문서·참고 자료와 대조했습니다. 강의가 틀렸다는 뜻이 아니라, 필기 과정에서 생길 수 있는 모호함을 걸러내려는 목적입니다.</p>
+  <div class="tw"><table>
+    <thead><tr><th>노트의 내용</th><th>판정</th><th>근거·비고</th></tr></thead>
+    <tbody>
+      <tr><td>생성형·임베딩·리랭킹 모델 3종</td><td class="v-ok">일치</td><td>Bedrock KB가 임베딩 모델과 리랭킹 모델을 별도로 사용</td></tr>
+      <tr><td>S3는 http까지만, https는 CloudFront</td><td class="v-fix">정정(정밀화)</td><td>HTTPS 미지원은 S3 정적 웹사이트 엔드포인트. REST API 엔드포인트는 HTTPS 지원</td></tr>
+      <tr><td>에이전트라면 AgentCore를 씀</td><td class="v-part">부분 일치</td><td>AgentCore는 선택지 중 하나(Runtime·Harness 등). 다른 프레임워크로도 구현 가능</td></tr>
+      <tr><td>AgentCore Optimization (모델 변경, 시스템 프롬프트 변경)</td><td class="v-part">부분 확인</td><td>시스템 프롬프트·도구 설명 최적화와 A/B 테스트는 확인. 모델 변경은 확인하지 못함</td></tr>
+      <tr><td>벡터 = 거리 계산 가능, 관계 해석 불가</td><td class="v-ok">일치</td><td>유사도 기반 검색의 특성</td></tr>
+      <tr><td>청킹은 일반적으로 안 해도 됨</td><td class="v-part">부분 일치</td><td>KB가 기본 청킹을 대신함. 전략 설정도 가능하므로 "성능 저하 시 점검"이 맞음</td></tr>
+      <tr><td>임베딩 모델 교체는 쉽지 않음</td><td class="v-ok">일치</td><td>인덱스·검색 모델 일치 필요, 차원 일치 필요</td></tr>
+      <tr><td>RDB 스키마 = GraphDB 온톨로지</td><td class="v-part">비유</td><td>온톨로지는 계층·논리 규칙까지 포함하므로 완전한 등식은 아님</td></tr>
+      <tr><td>Neptune: 온톨로지 + 벡터</td><td class="v-part">부분 일치</td><td>KB GraphRAG에서 Neptune Analytics는 그래프 + 벡터 저장. OWL 온톨로지 정의 기능은 Neptune DB에서 확인(블로그)</td></tr>
+      <tr><td>OpenSearch: 벡터 검색만</td><td class="v-ok">일치</td><td>슬라이드에서 벡터 인덱스 역할</td></tr>
+      <tr><td>AWS web search = 미리 구축된 knowledge graph</td><td class="v-no">확인 못함</td><td>공식 근거를 찾지 못함</td></tr>
+      <tr><td>Bedrock KB managed: drive 바로 연결, custom 불가</td><td class="v-part">부분 확인</td><td>managed KB 존재와 기본 리랭킹은 확인. "drive 연결"·"custom 불가"의 정확한 범위는 미확인</td></tr>
+      <tr><td>metadata filtering = 검색 대상 한정</td><td class="v-ok">일치</td><td>공식 What's New·블로그 설명과 일치</td></tr>
+      <tr><td>Default chunking 약 300 토큰</td><td class="v-no">확인 못함</td><td>슬라이드에만 있음. 공식 문서에서 별도 확인 못함</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="review">
+  <div class="part">REVIEW</div>
+  <h2>6. 복습 문제</h2>
+  <p>동료와 함께 풀어 보세요. 질문을 누르면 답이 열립니다.</p>
+
+  <details><summary>Q1. 일반 애플리케이션과 에이전트 애플리케이션의 차이를 한 줄로 말해 보세요.</summary>
+    <p>일반 앱은 개발자가 순서를 미리 정하고, 에이전트 앱은 순서와 도구를 에이전트가 그때그때 고릅니다.</p></details>
+
+  <details><summary>Q2. 정적 웹사이트를 https로 공개하려면 어떻게 구성하나요? 왜 S3 웹사이트 엔드포인트를 그대로 쓰면 안 되나요?</summary>
+    <p>S3 정적 웹사이트 엔드포인트는 HTTPS를 지원하지 않습니다. REST API 엔드포인트를 오리진으로 하는 CloudFront 배포를 앞에 두고, OAC로 버킷 접근을 CloudFront에만 허용합니다.</p></details>
+
+  <details><summary>Q3. 벡터 RAG에 적합한 질문과 GraphRAG에 적합한 질문의 예를 하나씩 들어 보세요.</summary>
+    <p>벡터: "연차는 언제까지 쓰나요?"(답이 한 문서 안). GraphRAG: "이민재 매니저가 멘토링하는 매니저가 맡은 직원이 쓰는 협력사는?"(여러 문서에 흩어진 사실을 이어야 함).</p></details>
+
+  <details><summary>Q4. 임베딩 모델을 바꾸면 왜 전체 재인덱싱이 필요한가요?</summary>
+    <p>임베딩 모델마다 좌표계가 달라, 인덱스와 검색이 같은 모델이어야 같은 공간에서 거리를 잴 수 있습니다. 차원도 벡터 스토어 설정과 일치해야 합니다.</p></details>
+
+  <details><summary>Q5. 트리플이란? 지식 그래프와 그래프 DB는 어떻게 다른가요?</summary>
+    <p>트리플은 (주어, 관계, 객체)로 그래프의 최소 단위입니다. 그래프 DB는 저장·질의 엔진, 지식 그래프는 그 위에 개체·관계·의미를 설계해 담은 데이터(패턴)입니다.</p></details>
+
+  <details><summary>Q6. GraphRAG 도입 판단의 세 가지 비용은?</summary>
+    <p>추출 품질(답의 상한), 갱신 동기화 비용, 질의가 스키마를 전제한다는 점입니다. 이 비용을 감수할 만큼 관계 질문의 비중이 큰가를 봅니다.</p></details>
+
+  <details><summary>Q7. 리랭킹과 메타데이터 필터링은 각각 검색의 어느 쪽을 개선하나요?</summary>
+    <p>메타데이터 필터링은 <b>후보를 줄이는</b>(검색 대상을 한정) 쪽, 리랭킹은 <b>후보의 순서를 바로잡는</b> 쪽입니다.</p></details>
+</section>
+
+<section id="unknown">
+  <div class="part">LIMITS</div>
+  <h2>7. 확인하지 못한 항목</h2>
+  <p>정확한 정보를 찾지 못한 항목은 아래에 모았습니다. 위 본문에서는 단정하지 않았습니다.</p>
+  <ul class="tight">
+    <li>노트의 "규정 조항 참조: 한 조항이 다른 조항을" — 문장이 끝나지 않아 의도를 확정하지 못함</li>
+    <li>"AWS의 web search = AWS가 미리 구축해 둔 knowledge graph" — 공식 근거를 찾지 못함</li>
+    <li>"Bedrock KB 관리형 방식에서 drive 바로 연결"의 구체 커넥터 목록과 "custom 불가"의 범위</li>
+    <li>Default chunking 약 300 토큰, Titan Text Embeddings V2의 1,024차원 — 슬라이드 기준이며 공식 문서에서 별도 확인하지 못함</li>
+    <li>AgentCore Optimization이 "모델 변경"까지 최적화 대상으로 삼는지</li>
+    <li>Bedrock KB GraphRAG의 서울 리전 지원 여부 — 문서 목록에서 확인하지 못함(리전 목록은 문서가 바뀔 수 있음)</li>
+    <li>사용자가 정의한 OWL 온톨로지를 Bedrock KB GraphRAG가 그대로 쓰는지</li>
+    <li>"training-content KB"의 구성</li>
+    <li>노트 상단 "관련 링크"의 페이지 내용 — 열어 보지 않음</li>
+  </ul>
+</section>
+
+<section id="sources">
+  <div class="part">SOURCES</div>
+  <h2>8. 출처 (확인일 2026-12-11)</h2>
+  <h4>공식 문서·AWS 공식 블로그</h4>
+  <ul class="src-list">
+    <li>Build a knowledge base with Amazon Neptune Analytics graphs (GraphRAG) — <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-build-graphs.html">https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-build-graphs.html</a></li>
+    <li>Create a knowledge base with Neptune Analytics graphs — <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-build-graphs-build.html">https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-build-graphs-build.html</a></li>
+    <li>Query a knowledge base and retrieve data (reranking, metadata) — <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve.html">https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve.html</a></li>
+    <li>Configure and customize queries for managed knowledge bases — <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-test-config.html">https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-test-config.html</a></li>
+    <li>Knowledge Bases now supports metadata filtering (2024-03-28) — <a href="https://aws.amazon.com/about-aws/whats-new/2024/03/knowledge-bases-amazon-bedrock-metadata-filtering">https://aws.amazon.com/about-aws/whats-new/2024/03/knowledge-bases-amazon-bedrock-metadata-filtering</a></li>
+    <li>Require HTTPS between CloudFront and your S3 origin — <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-s3-origin.html">https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-s3-origin.html</a></li>
+    <li>How do I use CloudFront to serve a static website hosted on S3? — <a href="https://repost.aws/knowledge-center/cloudfront-serve-static-website">https://repost.aws/knowledge-center/cloudfront-serve-static-website</a></li>
+    <li>What Is Amazon Neptune? — <a href="https://docs.aws.amazon.com/neptune/latest/userguide/intro.html">https://docs.aws.amazon.com/neptune/latest/userguide/intro.html</a></li>
+    <li>Model-driven graphs using OWL in Amazon Neptune — <a href="https://aws.amazon.com/blogs/database/model-driven-graphs-using-owl-in-amazon-neptune">https://aws.amazon.com/blogs/database/model-driven-graphs-using-owl-in-amazon-neptune</a></li>
+    <li>What is Amazon Bedrock AgentCore? — <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html">https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html</a></li>
+  </ul>
+  <h4>2차 자료 (참고 수준, 원문 확인 권장)</h4>
+  <ul class="src-list">
+    <li>Neo4j · Is a knowledge graph a graph database? — <a href="https://neo4j.com/blog/knowledge-graph/knowledge-graph-vs-graph-database/">https://neo4j.com/blog/knowledge-graph/knowledge-graph-vs-graph-database/</a></li>
+    <li>arXiv 2103.01986 · Technical Report on Data Integration and Preparation — <a href="https://arxiv.org/pdf/2103.01986">https://arxiv.org/pdf/2103.01986</a></li>
+  </ul>
+  <h4>원본</h4>
+  <ul class="src-list"><li>리포랩 3기 Day 4 강의 노트와 삽입 이미지 (2026-10-29)</li></ul>
+  <div class="box note">
+    <h4>다른 Day와의 연계</h4>
+    <p style="margin:0">온톨로지 개념과 "작게 시작하기"는 Day 3 워크북에서, AgentCore의 Policy·Harness 통제는 Day 5 워크북에서 이어집니다.</p>
+  </div>
+</section>
+
+<footer>
+  <p>이 워크북은 강의 노트를 재구성한 학습 정리본이며 강의 자료 원문이 아닙니다. 요약만 필요하면 <a href="../../index.html#day4/summary" target="_top">Day 4 요약본</a>을 참고하세요.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

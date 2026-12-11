@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>리포랩 3기 Day 4 요약</title>
+<meta name="description" content="에이전트 앱과 AWS 인프라, 벡터 RAG · GraphRAG · Bedrock Knowledge Bases — 하루 교육 흐름 요약본">
+<link rel="stylesheet" href="../../assets/lipolab.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">리포랩 3기 · DAY 4 요약본</div>
+  <h1>비슷한 것은 벡터로,<br>연결된 것은 그래프로 찾는다</h1>
+  <p class="lead">"RAG는 모델 밖의 자료를 근거로 쓰는 방식이고, 갈리는 것은 무엇으로 찾느냐다." 오늘은 에이전트 앱의 구조와 AWS 인프라를 훑고, 벡터 RAG와 GraphRAG를 직접 비교했습니다.</p>
+  <div class="meta">
+    <span class="chip">2026-10-29</span>
+    <span class="chip">청라 연수원 Openess Room</span>
+    <span class="chip warm">읽는 시간 약 10분</span>
+    <a class="chip gold" href="#p1" style="text-decoration:none">강의 내용으로 바로가기</a>
+  </div>
+</header>
+
+<section id="qna">
+  <div class="eyebrow">Q&amp;A</div>
+  <h2>강의 듣기 전, 이런 게 궁금하셨죠?</h2>
+  <p>강의를 듣기 전에 흔히 하게 되는 질문 10개입니다. 답은 모두 이번 강의에서 다룬 내용입니다.</p>
+  <div class="qa-tools">
+    <button type="button" id="qa-open">모두 펼치기</button>
+    <button type="button" id="qa-close">모두 접기</button>
+  </div>
+
+  <details><summary>Q1. RAG를 하려면 모델이 몇 종류나 필요한가요?</summary>
+    <p>세 종류가 나옵니다. <b>생성형 모델</b>(자연어를 이해하고 답을 쓰는 모델), <b>임베딩 모델</b>(글을 숫자 좌표로 바꾸는 모델), <b>리랭킹 모델</b>(찾은 결과의 순위를 다시 매기는 모델)입니다. 앱은 API로 이 모델들을 호출합니다.</p></details>
+
+  <details><summary>Q2. "에이전트 애플리케이션"은 일반 애플리케이션과 뭐가 다른가요?</summary>
+    <p>일반 앱은 <b>개발자가 순서를 미리 정합니다</b>(화면 → API Gateway → Lambda → DB). 에이전트 앱은 <b>순서와 도구를 에이전트가 그때그때 고릅니다.</b> 만들려는 것이 에이전트라면 AgentCore를 쓰게 됩니다.</p></details>
+
+  <details><summary>Q3. 에이전트 앱에는 무엇이 필요한가요? 메모리는 꼭 있어야 하나요?</summary>
+    <p>다섯 가지를 봅니다. <b>실행 자리, 기억, 도구 연결, 권한, 관측</b>입니다. 메모리는 필수가 아닙니다. 예를 들어 메일 자동응대처럼 매번 독립적으로 처리하는 일은 메모리 없는 에이전트로 충분하니, 쓸지 말지 먼저 생각해 보라는 것이 강의의 안내였습니다.</p></details>
+
+  <details><summary>Q4. S3에 올린 웹페이지를 https로 쓰려면 어떻게 하나요?</summary>
+    <p>강의에서는 S3가 http까지만 지원되어 https가 되려면 <b>CloudFront</b>를 앞에 둬야 한다고 정리했습니다. 정확히는 S3의 "정적 웹사이트 엔드포인트"가 HTTPS를 지원하지 않는 것이며, 워크북에서 공식 문서와 함께 짚었습니다. CloudFront는 사용자 가까운 엣지 로케이션에서 화면을 전달합니다.</p></details>
+
+  <details><summary>Q5. "서버리스"는 서버가 없다는 뜻인가요?</summary>
+    <p>아닙니다. 우리가 하는 모든 작업은 결국 서버 위에서 돌아갑니다. 다만 서버 관리가 매우 복잡하고 어렵기 때문에 그 일을 AWS가 대신 해 주는 것이 <b>서버리스</b>입니다.</p></details>
+
+  <details><summary>Q6. 벡터 RAG와 GraphRAG는 언제 각각 쓰나요?</summary>
+    <p><b>"연차는 언제까지 쓰나요?"</b>처럼 답이 한 문서 안에 있으면 벡터 RAG입니다. <b>"이민재 매니저가 멘토링하는 매니저가 맡은 직원이 쓰는 협력사는?"</b>처럼 세 문서에 흩어진 조각을 이어야 하면 GraphRAG입니다. 거래 연결 점검, 자금 흐름 추적, 고객 관계 파악 같은 관계 질문이 GraphRAG의 영역입니다.</p></details>
+
+  <details><summary>Q7. 문서를 청크로 꼭 잘라야 하나요? 임베딩은 어떻게 동작하나요?</summary>
+    <p>청킹은 일반적으로는 별도로 하지 않아도 되지만, <b>RAG 성능이 떨어지면 청킹 전략을 점검</b>해야 합니다. 임베딩은 글을 수천 차원의 좌표로 바꾸는 일이고, 거리와 각도로 연관성을 판단합니다. 임베딩 모델을 바꾸는 것은 쉽지 않습니다(좌표계가 바뀌어 전체를 다시 인덱싱해야 함).</p></details>
+
+  <details><summary>Q8. 지식 그래프는 왜 만들기 어렵고, 기본 단위는 무엇인가요?</summary>
+    <p>핵심은 <b>엔티티 추출과 관계 설정</b>이고, 엣지를 잘 그려야 정확도가 올라갑니다. 이 분야는 도메인 지식이 필요한 전문 영역입니다. 기본 단위는 <b>트리플(주어, 관계, 객체)</b>이며 문장 하나가 트리플 하나입니다. 예: (이지우, MANAGED_BY, 한지호).</p></details>
+
+  <details><summary>Q9. 온톨로지는 어떻게 설계하고, 스키마와는 뭐가 다른가요?</summary>
+    <p>4단계입니다. ① 질문 모으기 ② 명사와 동사 가르기 ③ 속성과 제약 정하기 ④ 질문으로 검증. "온톨로지는 문서를 다 담는 사전이 아니라 질문이 요구하는 것만 담는 사전"입니다. 강의에서는 RDB의 스키마가 GraphDB의 온톨로지에 해당한다고 비유했고, "나이"는 int 같은 제약조건도 정합니다.</p></details>
+
+  <details><summary>Q10. AWS에서는 어떤 서비스로 구현하나요? Neptune과 OpenSearch는 뭐가 다른가요?</summary>
+    <p>Bedrock Knowledge Bases를 씁니다. <b>벡터 RAG = OpenSearch Serverless</b>(벡터 인덱스), <b>GraphRAG = Neptune Analytics</b>(그래프 + 벡터)입니다. 강의의 메모로는 "Neptune은 온톨로지 + 벡터, OpenSearch는 벡터 검색만"입니다. 같은 문서로 Knowledge Base 둘을 세워 두 방식을 견줍니다. 검색 품질을 올리는 도구로 리랭킹과 메타데이터 필터링도 소개되었습니다.</p></details>
+</section>
+
+<section>
+  <h2>오늘 꼭 가져갈 3가지</h2>
+  <ol class="steps">
+    <li><b>질문의 모양이 방식을 고른다.</b> 비슷한 것 찾기는 벡터, 연결된 것 따라가기는 그래프입니다.</li>
+    <li><b>그래프의 품질 = 추출 품질.</b> 추출되지 않은 관계는 그래프에 존재하지 않고, 문서가 바뀌면 그래프도 갱신해야 합니다.</li>
+    <li><b>도입은 관계 질문의 비중으로 판단.</b> 세 가지 비용(추출 품질, 갱신 동기화, 스키마 전제)을 감수할 만큼 관계 질문이 많은가를 봅니다.</li>
+  </ol>
+</section>
+
+<nav class="flow" aria-label="하루의 흐름">
+  <a href="#p1"><div class="n">PART 1 · 바탕</div><div class="q">에이전트·AWS</div><div class="d">모델 3종, 앱 구조, 인프라 기초</div></a>
+  <a href="#p2"><div class="n">PART 2 · 방식</div><div class="q">벡터 vs 그래프</div><div class="d">두 RAG의 구조와 한계</div></a>
+  <a href="#p3"><div class="n">PART 3 · 구현</div><div class="q">AWS RAG</div><div class="d">Knowledge Bases와 검색 품질</div></a>
+</nav>
+
+<section id="p1">
+  <div class="eyebrow">PART 1</div>
+  <h2>바탕 — 모델, 에이전트 앱, AWS 인프라</h2>
+  <h3>생성형 · 임베딩 · 리랭킹</h3>
+  <div class="diagram">
+    <svg viewBox="0 0 760 170" role="img" aria-label="앱이 API로 생성형 모델과 임베딩 모델을 호출하는 흐름">
+      <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>
+      <g font-size="14" text-anchor="middle" fill="var(--ink)">
+        <rect x="10" y="55" width="110" height="56" rx="12" fill="var(--surface)" stroke="var(--line)"/><text x="65" y="88">직원 → 앱</text>
+        <rect x="170" y="55" width="130" height="56" rx="12" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="235" y="88">API 호출</text>
+        <rect x="360" y="15" width="170" height="50" rx="12" fill="var(--surface)" stroke="var(--line)"/><text x="445" y="45">생성형 모델 (답 쓰기)</text>
+        <rect x="360" y="75" width="170" height="50" rx="12" fill="var(--surface)" stroke="var(--line)"/><text x="445" y="105">임베딩 모델 (숫자 좌표)</text>
+        <rect x="570" y="45" width="170" height="60" rx="12" fill="var(--warm-soft)" stroke="var(--warm)"/><text x="655" y="80">리랭킹 모델 (순위 재정렬)</text>
+      </g>
+      <g stroke="var(--muted)" stroke-width="2" fill="none" marker-end="url(#ar)">
+        <path d="M120 83 H166"/><path d="M300 83 L356 42"/><path d="M300 83 L356 100"/><path d="M530 100 L566 82"/>
+      </g>
+    </svg>
+  </div>
+  <h3>일반 앱 vs 에이전트 앱 (같은 "직원 조회")</h3>
+  <div class="grid2">
+    <div class="card"><h4>일반 애플리케이션</h4><p style="margin:0">순서를 개발자가 미리 정함. 화면(S3) → API Gateway → Lambda → DynamoDB.</p></div>
+    <div class="card"><h4>에이전트 애플리케이션</h4><p style="margin:0">상담 에이전트가 AgentCore Gateway를 거쳐 질문마다 도구를 골라 부름. 순서와 도구를 에이전트가 그때그때 결정.</p></div>
+  </div>
+  <p>에이전트 앱에 필요한 다섯 가지: <b>실행 자리 · 기억 · 도구 연결 · 권한 · 관측</b>. 관측 결과로 모델을 개선해야 할 때는 재훈련과는 다른 개념이며, AgentCore Optimization으로 모델이나 시스템 프롬프트를 바꿔 볼 수 있습니다. AgentCore에 RAG를 붙이면 <b>Agentic RAG</b>가 됩니다.</p>
+  <h3>AWS 인프라 기초</h3>
+  <ul class="tight">
+    <li><b>글로벌 인프라:</b> 리전 안에 여러 가용 영역(AZ), AZ 안에 데이터 센터, 리전 밖에 엣지 로케이션(CloudFront)</li>
+    <li><b>VPC:</b> 내 계정 전용 가상 네트워크. 인터넷 게이트웨이 → 퍼블릭 서브넷(로드밸런서) → 프라이빗 서브넷(업무 서버)</li>
+    <li><b>오늘의 서비스:</b> VPC, PrivateLink, Lambda, S3, Bedrock, Bedrock Knowledge Bases, OpenSearch Serverless, Neptune Analytics</li>
+    <li><b>서버리스:</b> 서버 관리를 AWS가 대신 수행</li>
+  </ul>
+</section>
+
+<section id="p2">
+  <div class="eyebrow">PART 2</div>
+  <h2>RAG의 갈래 — 벡터 RAG와 GraphRAG</h2>
+  <div class="one">네 갈래(벡터, GraphRAG, 멀티모달, 에이전틱) 모두 모델 밖 자료를 근거로 쓴다는 점은 같고, 갈리는 것은 무엇으로 찾느냐입니다.</div>
+  <div class="grid2">
+    <div class="card"><h4>벡터 RAG</h4>
+      <ul style="margin:6px 0 0;padding-left:18px"><li>질문과 뜻이 비슷한 문서 조각을 찾아 모델에 전달</li><li>답은 한 문서 안에 있음(규정 조항 하나)</li><li>거리 계산은 되지만 관계 해석은 불가</li><li>저장소: OpenSearch Serverless</li></ul></div>
+    <div class="card"><h4>GraphRAG</h4>
+      <ul style="margin:6px 0 0;padding-left:18px"><li>문서에서 뽑은 사람·프로젝트·협력사를 노드로, 관계를 엣지로 저장</li><li>답이 여러 문서에 흩어져 있어 선을 이어야 나옴</li><li>어떤 관계를 따라갈지 이름을 정하는 일(온톨로지)이 더 어려움</li><li>저장소: Neptune Analytics</li></ul></div>
+  </div>
+  <h3>벡터 RAG 파이프라인</h3>
+  <ol class="steps">
+    <li><b>파싱</b> — 문서를 텍스트로 읽어 냅니다(오늘은 별도로 다루지 않음).</li>
+    <li><b>청킹</b> — 의미 단위로 나눕니다. 검색 결과로 돌아오는 것은 문서가 아니라 청크 하나입니다. 보통 별도 작업은 필요 없고 성능이 떨어지면 점검합니다.</li>
+    <li><b>임베딩</b> — 텍스트를 수천 차원의 좌표로. 텍스트는 1,xxx차원, 멀티모달은 3,xxx차원 이상이며 거리와 각도로 연관성을 판단합니다.</li>
+  </ol>
+  <h3>GraphRAG의 구조와 한계</h3>
+  <p>한 문서에서 두 개의 인덱스를 만듭니다. 문서를 파싱해 엔티티를 추출하고 트리플로 지식 그래프에 저장하고(Neptune Analytics), 같은 문서를 청킹·임베딩해 벡터 스토어에도 저장합니다. 검색할 때 관계 탐색과 유사도 검색을 질문 유형에 따라 결합(하이브리드)합니다.</p>
+  <div class="grid2">
+    <div class="card"><h4>추출 품질 = 답의 상한</h4><p style="margin:0">추출되지 않은 관계는 그래프에 없습니다.</p></div>
+    <div class="card"><h4>갱신 동기화 비용</h4><p style="margin:0">문서가 바뀌면 그래프도 바뀌어야 합니다. 최신화에 대한 고민이 필요합니다.</p></div>
+    <div class="card"><h4>질의가 스키마를 전제</h4><p style="margin:0">패턴은 유형 이름을 알아야 그릴 수 있습니다.</p></div>
+    <div class="card"><h4>벡터만 vs 온톨로지 + 벡터</h4><p style="margin:0">유사도만으로는 관계와 타입을 검증할 수 없고, 온톨로지 + 벡터는 정의된 경로만 추론을 허용합니다.</p></div>
+  </div>
+  <h3>우리 업무에 적용해 보기 — UI/UX 케이스</h3>
+  <p>강의의 사례 표에서 벡터 임베딩은 "디자인 가이드에서 버튼 간격 규칙 문단 찾기", 지식 그래프는 <b>(화면)-[포함]->(구성 요소)-[적용]->(규칙) 위반 화면 질의</b>로 나뉩니다. 노트에는 UI/UX 부서의 케이스로 "화면 설계 규칙 점검"이 표시되어 있습니다.</p>
+</section>
+
+<section id="p3">
+  <div class="eyebrow">PART 3</div>
+  <h2>AWS에서 RAG 만들기</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 760 190" role="img" aria-label="직원 질문이 CloudFront, S3, API Gateway, Lambda를 거쳐 두 개의 Knowledge Base로 가는 구성">
+      <defs><marker id="ar2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>
+      <g font-size="13" text-anchor="middle" fill="var(--ink)">
+        <rect x="5" y="70" width="70" height="46" rx="10" fill="var(--surface)" stroke="var(--line)"/><text x="40" y="98">직원</text>
+        <rect x="95" y="70" width="90" height="46" rx="10" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="140" y="98">CloudFront</text>
+        <rect x="205" y="70" width="60" height="46" rx="10" fill="var(--surface)" stroke="var(--line)"/><text x="235" y="98">S3</text>
+        <rect x="285" y="70" width="90" height="46" rx="10" fill="var(--surface)" stroke="var(--line)"/><text x="330" y="98">API Gateway</text>
+        <rect x="395" y="70" width="70" height="46" rx="10" fill="var(--surface)" stroke="var(--line)"/><text x="430" y="98">Lambda</text>
+        <rect x="500" y="20" width="250" height="50" rx="10" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="625" y="50">벡터 KB → OpenSearch Serverless</text>
+        <rect x="500" y="115" width="250" height="50" rx="10" fill="var(--warm-soft)" stroke="var(--warm)"/><text x="625" y="145">GraphRAG KB → Neptune Analytics</text>
+      </g>
+      <g stroke="var(--muted)" stroke-width="2" fill="none" marker-end="url(#ar2)">
+        <path d="M75 93 H91"/><path d="M185 93 H201"/><path d="M265 93 H281"/><path d="M375 93 H391"/><path d="M465 85 L496 50"/><path d="M465 101 L496 135"/>
+      </g>
+    </svg>
+  </div>
+  <ul class="tight">
+    <li><b>Bedrock Knowledge Bases:</b> 최근 나온 관리형(managed) 방식은 드라이브 등 소스를 바로 연결할 수 있지만 커스터마이징은 제한적이라고 메모되어 있습니다.</li>
+    <li><b>RAG Test:</b> 같은 질문을 두 방식에 보내 비교합니다(실습의 "세 방식 비교").</li>
+    <li><b>리랭킹:</b> 찾은 청크의 순위를 다시 매기는 모델. 노트에는 "리랭킹이 뭐지?"라는 질문이 남아 있고 워크북에서 설명합니다.</li>
+    <li><b>메타데이터 필터링:</b> 검색 대상을 한정해 거리를 좁혀 줍니다.</li>
+  </ul>
+  <div class="fix">
+    <h4>노트의 미완성·확인 필요 항목 (워크북 참고)</h4>
+    <ul>
+      <li>GraphRAG 활용 항목 "규정 조항 참조: 한 조항이 다른 조항을…" 문장이 끝나지 않고 잘려 있습니다.</li>
+      <li>"AWS의 web search = AWS가 미리 구축해 둔 knowledge graph" 메모는 공식 근거를 확인하지 못했습니다.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <p>이 요약본은 강의 노트(2026-10-29)와 노트에 삽입된 강의 자료 이미지를 바탕으로 정리했습니다.</p>
+  <p>공식 문서 확인, "Knowledge graph vs Graph DB", "리랭킹이 뭐지?"에 대한 답, 복습 문제는 <a href="../../index.html#day4/workbook" target="_top">Day 4 워크북</a>에서 볼 수 있습니다.</p>
+</footer>
+</div>
+<script>
+(function(){
+  var all=function(o){document.querySelectorAll('#qna details').forEach(function(d){d.open=o})};
+  var a=document.getElementById('qa-open'),b=document.getElementById('qa-close');
+  if(a)a.addEventListener('click',function(){all(true)});
+  if(b)b.addEventListener('click',function(){all(false)});
+})();
+</script>
+</body>
+</html>
