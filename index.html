@@ -65,6 +65,23 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
 .msg{position:absolute;inset:0;display:none;place-items:center;text-align:center;color:var(--muted);padding:24px}
 .msg.show{display:grid}
 
+/* home (아티클 갤러리) */
+.brand a{display:block;color:inherit;text-decoration:none;border-radius:8px}
+.brand a:hover h1{color:var(--accent)}
+.home{position:absolute;inset:0;overflow:auto;display:none;padding:36px 32px 56px}
+.home.show{display:block}
+.home-in{max-width:1040px;margin:0 auto}
+.home h2{margin:0 0 4px;font-size:26px;letter-spacing:-.01em}
+.home .lead{margin:0 0 8px;color:var(--muted)}
+.home h3{margin:32px 0 14px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.card{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.card:hover,.card:focus-visible{transform:translateY(-3px);box-shadow:0 8px 22px rgba(0,0,0,.14)}
+.thumb{aspect-ratio:16/10;display:flex;align-items:flex-end;padding:14px 16px;color:#fff;font-weight:800;font-size:24px;letter-spacing:.02em;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.card-body{padding:12px 16px 16px}
+.card-body b{display:block;line-height:1.4}
+.card-body span{display:block;margin-top:4px;color:var(--muted);font-size:13px}
+
 /* mobile */
 .backdrop{display:none}
 @media(max-width:860px){
@@ -76,6 +93,7 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
   .bar{gap:8px;padding:8px 12px;flex-wrap:wrap}
   .ext{display:block;width:100%;text-align:right;font-size:12px;padding-top:6px;border-top:1px solid var(--line)}
   .crumb small{display:none}
+  .home{padding:22px 16px 40px}
 }
 @media print{.side,.bar{display:none}.app{display:block;height:auto}}
 </style>
@@ -85,9 +103,11 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
 <div class="app">
   <aside class="side" id="side" aria-label="사이드 내비게이션">
     <div class="brand">
-      <div class="eyebrow">LIPOLAB</div>
-      <h1 id="site-title">리포랩 3기</h1>
-      <p id="site-sub"></p>
+      <a href="#home" id="home-link">
+        <div class="eyebrow">LIPOLAB</div>
+        <h1 id="site-title">리포랩 3기</h1>
+        <p id="site-sub"></p>
+      </a>
     </div>
     <nav id="nav" aria-label="날짜별 목차"></nav>
     <div class="foot">DAY 별로 요약본과 워크북을 볼 수 있습니다.<br></div>
@@ -103,6 +123,7 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
     </header>
     <div class="frame-wrap">
       <iframe id="frame" title="콘텐츠"></iframe>
+      <div class="home" id="home"><div class="home-in" id="home-in"></div></div>
       <div class="msg" id="msg"><div><b>아직 등록된 콘텐츠가 없습니다.</b><br>days.js에 날짜를 추가해 주세요.</div></div>
     </div>
   </div>
@@ -126,7 +147,6 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
   function parse(){
     var h=decodeURIComponent(location.hash.replace(/^#/,''));
     var parts=h.split('/'); var d=find(parts[0]);
-    if(!d){d=days[0]||null}
     if(!d)return {};
     var p=null;
     for(var i=0;i<d.pages.length;i++){if(d.pages[i].key===parts[1])p=d.pages[i]}
@@ -161,11 +181,52 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
     });
   }
 
+  /* 메인 페이지: 아티클 갤러리. 썸네일은 그레이스케일 그라데이션 */
+  var shades=[['#111111','#6b6b6b'],['#2b2b2b','#9a9a9a'],['#4a4a4a','#bdbdbd'],['#1c1c1c','#858585'],['#3a3a3a','#a8a8a8'],['#555555','#c9c9c9']];
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+  function buildHome(){
+    var box=$('home-in');
+    box.appendChild(el('h2','',S.title||'리포랩 3기'));
+    box.appendChild(el('p','lead','강의 요약과 프로젝트에서 배운 것을 모았습니다.'));
+    var n=0;
+    function section(name,items){
+      if(!items.length)return;
+      box.appendChild(el('h3','',name));
+      var grid=el('div','grid');
+      items.forEach(function(it){
+        var i=n++, c=shades[i%shades.length];
+        var a=el('a','card');a.href=it.href;
+        var th=el('div','thumb',it.mark);
+        th.style.background='linear-gradient('+(115+(i*47)%150)+'deg,'+c[0]+','+c[1]+')';
+        var body=el('div','card-body');
+        body.appendChild(el('b','',it.title));body.appendChild(el('span','',it.meta));
+        a.appendChild(th);a.appendChild(body);grid.appendChild(a);
+      });
+      box.appendChild(grid);
+    }
+    section('강의 정리',days.filter(function(d){return !d.id}).map(function(d){
+      return {href:'#'+dayId(d)+'/'+d.pages[0].key, mark:dayLabel(d), title:d.title||dayLabel(d), meta:d.date+' · '+d.pages.map(function(p){return p.label}).join(' · ')};
+    }));
+    days.filter(function(d){return d.id}).forEach(function(d){
+      section(d.label,d.pages.map(function(p,i){
+        var m=/^track(\d+)$/.exec(p.key);
+        return {href:'#'+dayId(d)+'/'+p.key, mark:m?'TRACK '+m[1]:(p.key==='intro'?'INTRO':'TO STUDY'), title:p.label.replace(/^트랙 \d+\. /,''), meta:'재경의 레슨런'};
+      }));
+    });
+  }
+
   function render(){
     var cur=parse();
     buildNav(cur);
     var tabs=$('tabs');tabs.innerHTML='';
-    if(!cur.day){msg.classList.add('show');frame.style.display='none';$('crumb').textContent='';$('ext').style.display='none';return}
+    var isHome=!cur.day&&days.length>0;
+    $('home').classList.toggle('show',isHome);
+    tabs.style.display=cur.day?'':'none';
+    if(!cur.day){
+      msg.classList.toggle('show',!days.length);frame.style.display='none';
+      $('crumb').textContent=isHome?'홈':'';$('ext').style.display='none';
+      document.title=S.title||'리포랩 3기';return
+    }
     msg.classList.remove('show');frame.style.display='';
     $('crumb').innerHTML=dayLabel(cur.day)+(cur.day.date?'<small>('+cur.day.date+')</small>':'');
     cur.day.pages.forEach(function(p){
@@ -195,6 +256,8 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
     }catch(e){}
   });
   window.addEventListener('hashchange',render);
+  $('home-link').addEventListener('click',function(){open={};document.body.classList.remove('nav-open')});
+  buildHome();
   $('menu').addEventListener('click',function(){document.body.classList.toggle('nav-open')});
   $('backdrop').addEventListener('click',function(){document.body.classList.remove('nav-open')});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')document.body.classList.remove('nav-open')});
