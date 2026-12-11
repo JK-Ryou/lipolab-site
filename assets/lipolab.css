@@ -179,3 +179,7 @@ ul.tight li,ol.tight li{margin:3px 0}
   details{break-inside:avoid}
   details>*{display:block}
 }
+
+/* 다이어그램(Mermaid): 다크 모드에서도 보이도록 항상 흰 바탕 */
+.mermaid{background:#fff;color:#16202c;padding:20px;border:1px solid var(--line,#ddd);border-radius:var(--radius-s,8px);text-align:center}
+.mermaid .nodeLabel,.mermaid .edgeLabel,.mermaid .edgeLabel p,.mermaid .label,.mermaid .label p{color:#16202c}
