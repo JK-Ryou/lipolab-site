@@ -78,17 +78,11 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
 .card{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:transform .15s,box-shadow .15s}
 .card:hover,.card:focus-visible{transform:translateY(-3px);box-shadow:0 8px 22px rgba(0,0,0,.14)}
 .thumb{aspect-ratio:16/10;display:flex;align-items:flex-end;padding:14px 16px;color:#fff;font-weight:800;font-size:24px;letter-spacing:.02em;text-shadow:0 1px 8px rgba(0,0,0,.45)}
-/* 썸네일 효과: 흐르는 점(::before) + 필름 노이즈(::after). 글자는 그 위에 놓인다 */
+/* 썸네일 효과: 필름 노이즈(::after). 글자는 그 위에 놓인다 */
 .thumb{position:relative;isolation:isolate;overflow:hidden}
-.thumb::before,.thumb::after{content:"";position:absolute;z-index:-1;pointer-events:none}
-.thumb::before{inset:-120px;
-  background-image:radial-gradient(circle at 12px 18px,rgba(255,255,255,0.9) 1.6px,transparent 2.4px),radial-gradient(circle at 47px 7px,rgba(255,255,255,0.55) 1px,transparent 1.8px),radial-gradient(circle at 83px 31px,rgba(255,255,255,0.7) 2.2px,transparent 3.0px),radial-gradient(circle at 108px 64px,rgba(255,255,255,0.9) 1.1px,transparent 1.9px),radial-gradient(circle at 29px 57px,rgba(255,255,255,0.45) 1px,transparent 1.8px),radial-gradient(circle at 64px 74px,rgba(255,255,255,0.8) 1.5px,transparent 2.3px),radial-gradient(circle at 15px 96px,rgba(255,255,255,0.5) 2.4px,transparent 3.2px),radial-gradient(circle at 93px 103px,rgba(255,255,255,0.7) 1px,transparent 1.8px),radial-gradient(circle at 52px 112px,rgba(255,255,255,0.5) 1.2px,transparent 2.0px),radial-gradient(circle at 73px 49px,rgba(255,255,255,0.6) 0.9px,transparent 1.7px),radial-gradient(circle at 39px 33px,rgba(255,255,255,0.8) 0.8px,transparent 1.6px),radial-gradient(circle at 115px 12px,rgba(255,255,255,0.4) 1.3px,transparent 2.1px);
-  background-size:120px 120px;
-  animation:drift var(--dur,14s) linear infinite var(--dir,normal)}
+.thumb::after{content:"";position:absolute;z-index:-1;pointer-events:none}
 .thumb::after{inset:0;opacity:.5;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-@keyframes drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(120px,-120px,0)}}
-@media(prefers-reduced-motion:reduce){.thumb::before{animation:none}}
 .card-body{padding:12px 16px 16px}
 .card-body b{display:block;line-height:1.4}
 .card-body span{display:block;margin-top:4px;color:var(--muted);font-size:13px}
@@ -211,8 +205,6 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
         th.style.background='linear-gradient('+(115+(i*47)%150)+'deg,'+c[0]+','+c[1]+')';
         var body=el('div','card-body');
         body.appendChild(el('b','',it.title));body.appendChild(el('span','',it.meta));
-        th.style.setProperty('--dur',(12+i%4*3)+'s');
-        th.style.setProperty('--dir',i%2?'reverse':'normal');
         a.appendChild(th);a.appendChild(body);grid.appendChild(a);
       });
       box.appendChild(grid);
