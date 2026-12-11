@@ -90,56 +90,167 @@
 
 </section>
 <section>
-<h2>이렇게 나눠 설계했다 ([프로젝트 산출])</h2>
-<p>여기서부터는 외부 개념이 아니라 내가 설계한 구조다. 개념이 실제 결정으로 어떻게 바뀌는지 보는 예시로 읽는다.</p>
+<h2>역할 나누기: Agent 4개 [프로젝트 산출]</h2>
+<p>외부 개념이 아니라 내가 설계한 구조다. 나눈 기준은 <strong>누가 쓰기를 하는가</strong>, <strong>만드는 쪽과 검수하는 쪽이 분리되는가</strong>, <strong>속도와 성능 중 무엇이 중요한가</strong>였다.</p>
 <div class="tw"><table>
-<thead>
-<tr>
-<th>Agent</th>
-<th>역할</th>
-<th>저장소 권한</th>
-<th>기본 모델</th>
-</tr>
-</thead>
+<thead><tr><th>Agent</th><th>역할</th><th>저장소 권한</th><th>기본 모델</th></tr></thead>
 <tbody>
-<tr>
-<td>Manager (자산 관리)</td>
-<td>저장소에 쓰는 유일한 Agent. 자산 읽기, 불일치 탐지, 변경 요청서 작성, 승인 후 반영, 폐기 flag, 작업 로그</td>
-<td>생성·읽기·수정 (삭제 불가)</td>
-<td>Sonnet</td>
-</tr>
-<tr>
-<td>Designer (기획·설계)</td>
-<td>입력 해석, 기획안 산출, 화면·프로세스 생성, 내보내기. 쓰기는 Manager에게 요청</td>
-<td>읽기. 쓰기는 요청만</td>
-<td>Sonnet medium</td>
-</tr>
-<tr>
-<td>Finder (탐색)</td>
-<td>화면·컴포넌트·가이드 검색, 근거 첨부, 폐기·이전 버전 검색</td>
-<td>읽기 전용</td>
-<td>Haiku</td>
-</tr>
-<tr>
-<td>Reviewer (검수)</td>
-<td>생성·사람 제작 화면을 가이드로 검수, 충돌 건을 거버넌스 큐에 기록</td>
-<td>읽기 전용</td>
-<td>Sonnet</td>
-</tr>
+<tr><td>Manager (자산 관리)</td><td>저장소에 쓰는 유일한 Agent. 자산 읽기, 불일치 탐지, 변경 요청서, 승인 후 반영</td><td>생성·읽기·수정 (삭제 불가)</td><td>Sonnet</td></tr>
+<tr><td>Designer (기획·설계)</td><td>요건 해석, 기획안, 화면·프로세스 생성, 내보내기</td><td>읽기. 쓰기는 요청만</td><td>Sonnet medium</td></tr>
+<tr><td>Finder (탐색)</td><td>화면·컴포넌트·가이드 검색, 근거 첨부</td><td>읽기 전용</td><td>Haiku</td></tr>
+<tr><td>Reviewer (검수)</td><td>생성한 화면과 사람이 만든 화면을 가이드로 검수</td><td>읽기 전용</td><td>Sonnet</td></tr>
 </tbody>
 </table></div>
-<p>모델은 모두 변경할 수 있어야 한다 [확정]. 스킬 이름은 <code>동사-명사</code> 형식이다. Orchestrator·권한·실행 trace·변경 이력·승인 큐는 Agent가 아니라 횡단 층으로 두었다.</p>
-<p><strong>설계 원칙 5개와 그 비유</strong></p>
+<div class="tw"><div class="mermaid">
+flowchart TB
+  H([사람])
+  DS[Designer&lt;br/&gt;기획·설계]
+  RV[Reviewer&lt;br/&gt;검수]
+  FD[Finder&lt;br/&gt;탐색]
+  MG[Manager&lt;br/&gt;자산 관리]
+  WQ[[쓰기 승인 큐]]
+  GQ[[거버넌스 큐&lt;br/&gt;충돌·정합성]]
+  DB[(저장소&lt;br/&gt;L1~L4)]
+  LG[(작업 로그)]
+  H <--> DS
+  H <--> RV
+  H <--> FD
+  H <--> MG
+  DS <-->|설계 전달 · 검수 결과| RV
+  DS -->|쓰기 요청| MG
+  DS -->|읽기| DB
+  RV -->|읽기| DB
+  FD -->|읽기| DB
+  RV -->|충돌 기록| GQ
+  MG -->|승인 요청| WQ
+  WQ -->|승인된 건만| MG
+  MG -->|쓰기 · 폐기 표시| DB
+  MG -.->|기록| LG
+  GQ -.->|결정되면 쓰기 요청| WQ
+</div></div>
+<p><em>Agent 관계도. Agent끼리의 직접 연결은 Designer ⇄ Reviewer와 Designer → Manager뿐이다.</em></p>
+<p><strong>처음 그림에서 바뀐 것</strong>: 초안에는 모든 요청이 Orchestrator를 거치고, Designer·Reviewer가 Finder를 불러 규칙을 찾았다. 이후 사람이 Agent를 직접 고르고, Designer·Reviewer는 저장소를 직접 읽도록 단순화했다. Orchestrator(라우팅)는 MVP에서 뺐다.</p>
+</section>
+<section>
+<h2>시나리오별로 누가 무엇을 하나</h2>
+<div class="tw"><table>
+<thead><tr><th>시나리오</th><th>흐름</th><th>핵심 결정</th></tr></thead>
+<tbody>
+<tr><td>S1 빠른 설계</td><td>Designer: 요건 읽기 → 기획안 → 프로세스·화면 → 내보내기</td><td>가이드(L1)만 읽고 검수 없이 바로 만든다</td></tr>
+<tr><td>S2 재설계</td><td>Designer: 수정 → Reviewer: 검수 리포트 → Designer: 함께 정리</td><td>검수 결과는 매번 사람에게 돌려준다. 자동 반복은 이후</td></tr>
+<tr><td>S3 검색</td><td>Finder: 질의 유형 분류 → 검색 → 근거 확인</td><td>근거가 없으면 "근거 없음"을 말하고 담당자 확인으로 넘긴다</td></tr>
+<tr><td>S4 자산 관리</td><td>Manager: 요청서 → 영향도 → 승인 → 반영</td><td>저장소에 쓰는 길은 하나</td></tr>
+</tbody>
+</table></div>
+<p>스킬 이름은 <code>동사-명사</code>로 정하고 <strong>동사 하나에 의미 하나</strong>만 줬다. 예를 들어 <code>find</code>는 읽기 전용 조회, <code>make</code>는 새 산출물, <code>revise</code>는 수정, <code>ask</code>는 사람에게 묻기, <code>request</code>는 변경 요청서 만들기다.</p>
+<div class="tw"><table>
+<thead><tr><th>Agent</th><th>주요 스킬</th></tr></thead>
+<tbody>
+<tr><td>Manager</td><td><code>read-asset</code> <code>check-mismatch</code> <code>add-metadata</code> <code>map-ontology</code> <code>check-impact</code> <code>request-change</code> <code>ask-approval</code> <code>apply-change</code> <code>undo-change</code></td></tr>
+<tr><td>Finder</td><td><code>read-query</code> <code>find-screen</code> <code>find-component</code> <code>find-related-screen</code> <code>find-rules</code> <code>check-evidence</code></td></tr>
+<tr><td>Designer</td><td><code>read-input</code> <code>check-sufficiency</code> <code>ask-clarify</code> <code>make-brief</code> <code>make-process</code> <code>make-screen</code> <code>revise-screen</code> <code>export-result</code></td></tr>
+<tr><td>Reviewer</td><td><code>read-screen</code> <code>review-screen</code> <code>review-writing</code> <code>make-review-report</code></td></tr>
+</tbody>
+</table></div>
+</section>
+<section>
+<h2>적재 경로와 조회 경로</h2>
+<div class="tw"><div class="mermaid">
+flowchart TB
+  S[원천: 디자인 · 코드 · 가이드] --> R[read-asset] --> M[check-mismatch]
+  M --> J{{사람 판정&lt;br/&gt;초기 전수}} --> A[add-metadata] --> O[map-ontology]
+  O --> Q[ask-approval] --> P{{사람 승인}} --> AP[apply-change]
+  AP --> ST[(저장소)]
+  AP --> HI[(변경 이력)]
+</div></div>
+<p><em>적재 경로(쓰기): Manager만 실행한다.</em></p>
+<div class="tw"><div class="mermaid">
+flowchart TB
+  Q[질의] --> RQ[read-query&lt;br/&gt;유형 분류] --> F{유형}
+  F -->|유사| F1[의미 검색]
+  F -->|전수| F2[속성·관계 조회]
+  F -->|규범| F3[규칙 검색]
+  F1 --> E[check-evidence]
+  F2 --> E
+  F3 --> E
+  E --> OUT[근거 첨부 또는 근거 없음]
+</div></div>
+<p><em>조회 경로(읽기): 질의 유형에 따라 검색 방법이 갈린다.</em></p>
+</section>
+<section>
+<h2>승인 절차</h2>
+<div class="tw"><div class="mermaid">
+sequenceDiagram
+  autonumber
+  participant U as 담당자
+  participant D as Designer
+  participant M as Manager
+  participant Q as 쓰기 승인 큐
+  participant A as 승인자
+  participant S as 저장소
+  participant L as 로그 저장소
+  U->>M: 직접 지시
+  D->>M: 쓰기 요청 (저장 · 수정 · 폐기)
+  M->>M: 요청서 작성 (대상 층, 요청 ID)
+  M->>Q: 승인 요청
+  Q->>A: 결재 요청
+  A-->>Q: 승인 / 거절 / 보류
+  Q-->>M: 승인된 건만 전달
+  M->>S: 생성 · 수정 · 폐기 표시 (삭제 불가)
+  M->>L: 작업 로그 기록
+  M-->>U: 결과 알림 (필요 시)
+</div></div>
+<p><em>저장소 쓰기 요청과 반영 순서</em></p>
+<div class="tw"><div class="mermaid">
+stateDiagram-v2
+  [*] --> 제안
+  제안 --> 승인요청: 요청
+  승인요청 --> 승인됨: 필요한 인원 승인
+  승인요청 --> 거절: 의견 필수
+  승인요청 --> 보류: 의견 필수
+  보류 --> 승인요청: 다시 상정
+  승인됨 --> 게시됨: KB 반영 성공
+  게시됨 --> 폐기: 폐기 승인
+</div></div>
+<p><em>상태 전이</em></p>
 <ul>
-<li><strong>읽기/쓰기 경로 분리 [잠정]</strong>: 자산을 바꾸는 주체를 승인 게이트 뒤의 Manager 하나로 제한한다. 읽기 전용 복제본 vs 기본 DB. 문서가 적은 약점은 Agent가 늘어난다는 점이다.</li>
-<li><strong>검수 독립 [잠정]</strong>: 만드는 Designer와 검수하는 Reviewer의 컨텍스트를 분리한다. PR 작성자와 리뷰어.</li>
-<li><strong>산출물 경계 [잠정]</strong>: 기획안(요구사항정의서)을 사이에 두고 기획 스킬 그룹과 설계 스킬 그룹을 나눌다(한 Agent 안에서 실행). 함수의 입출력 양식. 문서 스스로 근거가 약하다고 적었다.</li>
-<li><strong>변경은 요청으로 [확정]</strong>: 추가·수정·폐기는 변경 요청을 거쳐 승인(승인/거절/보류)된 뒤에만 반영하고, 삭제 대신 폐기 flag를 둔다. Pull Request.</li>
-<li><strong>Agent별 모델 설정 [확정]</strong>: 속도가 중요한 탐색은 Haiku, 성능이 중요한 기획·설계는 Sonnet medium. 서비스별 인스턴스 사양.</li>
+<li><strong>자산 층마다 승인자를 다르게</strong> 둔다. 가이드·라이브러리는 관리자, 화면 자산은 담당 부서 사용자다.</li>
+<li><strong>승인 인원은 고정값이 아니라 설정값</strong>이다. 처음에는 가이드 2인 승인이었지만 일정에 맞춰 1인으로 줄였고, 폐기는 2인을 유지했다. 진행 중인 요청은 만들 때의 인원을 그대로 따른다.</li>
+<li><strong>거절·보류는 의견이 필수</strong>이고, 같은 사람이 한 요청에 두 번 결재할 수 없다.</li>
+<li><strong>보류한 규칙은 충돌 검토 안건</strong>으로 올라가 협의한 뒤 승인·수정·폐기를 정한다.</li>
 </ul>
-<p><strong>승인 모델 [확정]</strong>: 자산을 층으로 나누고 층마다 승인자를 다르게 둔다. 폐기는 해당 층 승인자의 결재를 거친다. 승인 설정은 고정하지 않고 지정할 수 있어야 하며, 큐는 쓰기 승인 큐와 거버넌스 큐 둘이고 같은 요청 ID로 연결한다.</p>
-<p><strong>MVP 구현 원칙 [확정]</strong>: 구현 깊이만 줄이고 구조는 줄이지 않는다. 스킬 입출력 계약과 데이터 모델은 본사업 기준으로 정하고, 우회하거나 비워 둔 곳은 목록으로 남긴다.</p>
-
+<p><strong>큐를 둘로 나눈 이유</strong></p>
+<div class="tw"><table>
+<thead><tr><th>안</th><th>문제 또는 장점</th></tr></thead>
+<tbody>
+<tr><td>큐 1개</td><td>오래 걸리는 논의 건이 단순 승인을 막는다</td></tr>
+<tr><td>큐 2개, 연결 없음</td><td>막히지는 않지만 추적이 끊긴다</td></tr>
+<tr><td>큐 2개 + 같은 요청 ID (채택)</td><td>충돌 하나에서 쓰기 요청이 여러 개 나오거나 없어도 추적된다</td></tr>
+</tbody>
+</table></div>
+</section>
+<section>
+<h2>설계 판단과 버린 대안</h2>
+<p><strong>권한은 프롬프트가 아니라 구조로 3중 강제한다</strong> (설계)</p>
+<div class="tw"><table>
+<thead><tr><th>층</th><th>수단</th><th>막는 것</th></tr></thead>
+<tbody>
+<tr><td>Agent 정의</td><td>도구 허용 목록. 쓰기 도구는 Manager에만</td><td>다른 Agent의 직접 쓰기</td></tr>
+<tr><td>저장소 MCP 서버</td><td>읽기·쓰기 도구 분리, 승인된 요청 ID가 있어야 쓰기, 삭제 도구 없음</td><td>승인 없는 쓰기</td></tr>
+<tr><td>Hook (PreToolUse)</td><td>쓰기 직전에 승인 상태 재확인, 로그 기록</td><td>앞 층의 누락</td></tr>
+</tbody>
+</table></div>
+<p><strong>Designer → Manager는 Agent 호출이 아니라 큐</strong>로 연결했다. 직접 부르면 승인을 건너뛸 위험이 있다. 반면 Reviewer는 서브에이전트로 호출해 컨텍스트를 분리한다.</p>
+<p><strong>기획과 설계를 한 Agent로 합친 이유</strong>: 원래 나누려던 이유는 모델 성능 차이였는데 둘 다 같은 모델이 필요해 근거가 사라졌다. 합치면 맥락 손실이 없는 대신 대화가 비대해진다. 대화가 길어져 품질·비용이 문제가 되거나 담당자가 갈리면 다시 나눈다.</p>
+<div class="tw"><table>
+<thead><tr><th>실행 형태 후보</th><th>판단</th></tr></thead>
+<tbody>
+<tr><td>Claude Code만</td><td>가장 빠르지만 일반 사용자에게 터미널은 장벽</td></tr>
+<tr><td>Agent SDK 서비스</td><td>본사업 형태지만 웹 개발 비용이 큼</td></tr>
+<tr><td>정의는 한 벌, 실행은 단계별 (채택)</td><td>MVP는 Claude Code, 이후 같은 정의를 SDK 서비스가 불러온다</td></tr>
+</tbody>
+</table></div>
+<p><strong>MVP 원칙</strong>: 구현 깊이만 줄이고 구조는 줄이지 않는다. 우회하거나 비워 둔 곳은 목록으로 남긴다.</p>
 </section>
 <section>
 <h2>실습 순서 (원칙 중심, [보충] 포함)</h2>
@@ -191,5 +302,13 @@
   <p>다른 페이지: <a href="../../index.html#lessons/intro" target="_top">재경의 레슨런</a> · <a href="../../index.html#lessons/track1" target="_top">트랙 1. 지식체계 구축하기</a> · <a href="../../index.html#lessons/track2" target="_top">트랙 2. 검색 품질 검증하기</a> · <a href="../../index.html#lessons/track3" target="_top">트랙 3. 배포·운영하기</a> · <a href="../../index.html#lessons/todo" target="_top">더 공부할 것</a></p>
 </footer>
 </div>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({startOnLoad:false, theme:"neutral", securityLevel:"strict", deterministicIds:true});
+for (const [i, el] of [...document.querySelectorAll(".mermaid")].entries()) {
+  const {svg} = await mermaid.render("dia" + i, el.textContent.trim());
+  el.innerHTML = svg;
+}
+</script>
 </body>
 </html>
