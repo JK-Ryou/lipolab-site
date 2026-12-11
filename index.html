@@ -118,8 +118,9 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
   document.getElementById('site-title').textContent = S.title || '리포랩 3기';
   document.getElementById('site-sub').textContent = S.subtitle || '';
 
-  function dayId(d){return 'day'+d.n}
-  function dayLabel(d){return 'DAY '+d.n}
+  function dayId(d){return d.id||('day'+d.n)}
+  function dayLabel(d){return d.label||('DAY '+d.n)}
+  function dateSpan(d){return d.date?'<span class="date">('+d.date+')</span>':''}
   function find(id){for(var i=0;i<days.length;i++){if(dayId(days[i])===id)return days[i]}return null}
 
   function parse(){
@@ -144,7 +145,7 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
       var btn=document.createElement('button');
       btn.type='button';btn.className='day-btn';
       btn.setAttribute('aria-expanded',wrap.classList.contains('open'));
-      btn.innerHTML='<span>'+dayLabel(d)+'<span class="date">('+d.date+')</span></span><span class="caret"></span>';
+      btn.innerHTML='<span>'+dayLabel(d)+dateSpan(d)+'</span><span class="caret"></span>';
       btn.addEventListener('click',function(){
         var o=wrap.classList.toggle('open');open[dayId(d)]=o;btn.setAttribute('aria-expanded',o);
       });
@@ -166,7 +167,7 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
     var tabs=$('tabs');tabs.innerHTML='';
     if(!cur.day){msg.classList.add('show');frame.style.display='none';$('crumb').textContent='';$('ext').style.display='none';return}
     msg.classList.remove('show');frame.style.display='';
-    $('crumb').innerHTML=dayLabel(cur.day)+'<small>('+cur.day.date+')</small>';
+    $('crumb').innerHTML=dayLabel(cur.day)+(cur.day.date?'<small>('+cur.day.date+')</small>':'');
     cur.day.pages.forEach(function(p){
       var a=document.createElement('a');a.className='tab';a.href='#'+dayId(cur.day)+'/'+p.key;a.textContent=p.label;
       if(p===cur.page)a.setAttribute('aria-current','page');
@@ -174,8 +175,8 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
     });
     var cleanSrc=cur.page.file;
     if(frame.getAttribute('data-src')!==cleanSrc){frame.setAttribute('data-src',cleanSrc);frame.src=cleanSrc}
-    var ext=$('ext');ext.href=cleanSrc.replace(/\/[^/]+\.html$/,'/notes.html');ext.style.display='';
-    document.title=dayLabel(cur.day)+' ('+cur.day.date+') · '+cur.page.label+' — '+(S.title||'리포랩 3기');
+    var ext=$('ext');ext.href=cleanSrc.replace(/\/[^/]+\.html$/,'/notes.html');ext.style.display=cur.day.noNotes?'none':'';
+    document.title=dayLabel(cur.day)+(cur.day.date?' ('+cur.day.date+')':'')+' · '+cur.page.label+' — '+(S.title||'리포랩 3기');
   }
 
   /* 디자인 시스템 강제 적용: 페이지가 공통 CSS를 직접 링크하지 않았어도(또는 태그를 다르게 달았어도)

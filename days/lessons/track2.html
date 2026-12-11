@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>재경의 레슨런 — 트랙 2. 검색 품질 검증하기</title>
+<link rel="stylesheet" href="../../assets/lipolab.css">
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">재경의 레슨런 · TRACK 2</div>
+  <h1>트랙 2. 검색 품질 검증하기</h1>
+  
+  <div class="meta"><span class="chip">2026-12-11 기준</span><span class="chip warm">공개용 요약</span></div>
+</header>
+<main>
+<div class="one"><p><strong>목표</strong>: 검색 방식을 바꿔 가며 비교하고, 그 측정이 믿을 만한지도 함께 판단한다. 숫자보다 그 숫자를 어떤 조건에서 얻었는지가 중요하다.</p></div>
+<section>
+<h2>필요한 개념</h2>
+<div class="tw"><table>
+<thead><tr><th>개념</th><th>설명</th><th>IT 비유</th></tr></thead>
+<tbody>
+<tr><td>golden set (평가 질의셋)</td><td>던질 질의와 기대 결과를 미리 고정한 세트</td><td>테스트의 기대값</td></tr>
+<tr><td>hit@k</td><td>상위 k개 결과 안에 정답이 하나 이상 있으면 통과</td><td>첫 페이지에 원하는 게 있는가</td></tr>
+<tr><td>MRR</td><td>첫 정답 순위의 역수의 평균(없으면 0)</td><td>위에 있을수록 높은 점수</td></tr>
+<tr><td>재현율 · 정밀도</td><td>정답 중 찾은 비율 · 찾은 것 중 정답 비율</td><td>누락 · 오탐</td></tr>
+<tr><td>통제 변수</td><td>비교하려는 것만 바꾸고 나머지는 고정한다</td><td>A/B 테스트</td></tr>
+</tbody>
+</table></div>
+</section>
+<section>
+<h2>실습 순서</h2>
+<ol>
+<li>비교 조건을 정하고 임베딩 모델 같은 공통 요소는 고정한다.</li>
+<li>질의 세트를 유형별로 만들고 정답과 그 이유를 적는다. "없는 것"을 묻는 질의도 넣는다.</li>
+<li>판정 규칙을 측정 전에 고정한다.</li>
+<li>같은 질의로 측정하고 한 건씩 살펴본다.</li>
+<li>타당성을 점검한 뒤 해석한다.</li>
+</ol>
+</section>
+<section>
+<h2>막힌 지점과 교훈</h2>
+<ul>
+<li><strong>측정 전에 규칙을 정해야 한다.</strong> 뒤에 정하면 유리한 쪽을 고르게 된다.</li>
+<li><strong>"없음"은 점수만으로 가려내기 어렵다.</strong> 검색은 항상 상위 k개를 돌려주므로 사람이 판정해야 했다.</li>
+<li><strong>k가 작으면 재현율에 상한이 생긴다.</strong> 정답이 k개를 넘는 질의는 재현율이 1이 될 수 없다.</li>
+<li><strong>종합 점수 하나는 차이를 가린다.</strong> 유형별로 봐야 좋아진 것과 나빠진 것이 보인다.</li>
+<li><strong>평가 대상을 질의 정답 위주로 다듬으면 결과가 부풀려진다.</strong></li>
+</ul>
+</section>
+<section>
+<h2>더 공부할 것</h2>
+<ul>
+<li>표본이 작은 평가에서 어느 정도 차이까지 믿을 수 있는지.</li>
+<li>LLM 블라인드 채점과 사람 채점이 얼마나 일치하는지.</li>
+<li>리포랩 강의 연결: Day 4(리랭킹, 메타데이터 필터링).</li>
+</ul>
+</section>
+
+</main>
+<footer>
+  <p>다른 페이지: <a href="../../index.html#lessons/intro" target="_top">재경의 레슨런</a> · <a href="../../index.html#lessons/track1" target="_top">트랙 1. 지식체계 구축하기</a> · <a href="../../index.html#lessons/track3" target="_top">트랙 3. 배포·운영하기</a> · <a href="../../index.html#lessons/track4" target="_top">트랙 4. 에이전트 만들기</a> · <a href="../../index.html#lessons/todo" target="_top">더 공부할 것</a></p>
+</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>재경의 레슨런 — 트랙 3. 배포·운영하기</title>
+<link rel="stylesheet" href="../../assets/lipolab.css">
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">재경의 레슨런 · TRACK 3</div>
+  <h1>트랙 3. 배포·운영하기</h1>
+  
+  <div class="meta"><span class="chip">2026-12-11 기준</span><span class="chip warm">공개용 요약</span></div>
+</header>
+<main>
+<div class="one"><p><strong>목표</strong>: AWS에 올리고 운영하는 기본 흐름을 익힌다. 용어는 "집 짓기" 비유로 설명한다.</p></div>
+<section>
+<h2>필요한 개념</h2>
+<div class="tw"><table>
+<thead><tr><th>용어</th><th>뜻</th><th>비유</th></tr></thead>
+<tbody>
+<tr><td>Lambda</td><td>요청이 올 때만 코드를 실행하는 AWS 서비스</td><td>주문이 들어올 때만 출근하는 주방 인력</td></tr>
+<tr><td>Terraform</td><td>AWS 리소스를 코드 파일로 적어 두고 만들고 고치는 도구</td><td>시공 도면 + 시공 담당</td></tr>
+<tr><td>plan</td><td>적용하면 무엇이 추가·변경·삭제되는지 미리 보여 주는 보고서</td><td>견적서</td></tr>
+<tr><td>apply</td><td>plan 내용대로 실제로 바꾸는 일</td><td>공사 시작</td></tr>
+<tr><td>destroy</td><td>만든 리소스를 지우는 일</td><td>철거</td></tr>
+<tr><td>state</td><td>지금까지 만든 것을 적어 둔 장부. 커밋하지 않는다</td><td>공사 대장</td></tr>
+<tr><td>CORS preflight</td><td>브라우저가 다른 출처에 요청하기 전에 인증 정보 없이 OPTIONS 요청으로 허용 여부를 묻는 동작</td><td>방문 전 확인 전화</td></tr>
+</tbody>
+</table></div>
+</section>
+<section>
+<h2>실습 순서</h2>
+<ol>
+<li>변경은 콘솔이 아니라 코드로 한다. 손으로 만든 리소스는 import로 편입한다.</li>
+<li>plan의 추가·변경·삭제 개수를 읽는다.</li>
+<li>사람이 plan을 확인한 뒤 apply한다.</li>
+<li>데이터 반영은 단계마다 기록하고 마지막에 건수를 대조한다.</li>
+<li>상시 과금 리소스는 쓰지 않을 때 destroy한다.</li>
+</ol>
+</section>
+<section>
+<h2>막힌 지점과 교훈</h2>
+<ul>
+<li><strong>모든 경로에 로그인 검사를 걸면 preflight도 거절된다.</strong> OPTIONS 요청은 따로 처리해야 한다.</li>
+<li><strong>반영 직후에는 검색에 안 보일 수 있다.</strong> 바로 실패로 판단하지 말고 잠시 뒤 다시 확인한다.</li>
+<li><strong>여러 단계의 PR은 머지 뒤 main에 파일이 있는지 확인한다.</strong></li>
+<li><strong>긴 명령은 스크립트로 만든다.</strong></li>
+<li><strong>백그라운드 작업은 PID로 확인한다.</strong> 감시 명령이 자기 자신을 잡으면 죽은 작업이 "진행 중"으로 보인다.</li>
+<li><strong>권한 장치가 apply/destroy를 막으면 우회하지 않고 사람이 실행한다.</strong></li>
+</ul>
+</section>
+<section>
+<h2>더 공부할 것</h2>
+<ul>
+<li>SAML/OIDC 연동, 인증 코드 + PKCE 흐름과 SRP의 차이.</li>
+<li>리포랩 강의 연결: Day 4(S3, CloudFront·OAC), Day 5(AgentCore Gateway·Identity).</li>
+</ul>
+</section>
+
+</main>
+<footer>
+  <p>다른 페이지: <a href="../../index.html#lessons/intro" target="_top">재경의 레슨런</a> · <a href="../../index.html#lessons/track1" target="_top">트랙 1. 지식체계 구축하기</a> · <a href="../../index.html#lessons/track2" target="_top">트랙 2. 검색 품질 검증하기</a> · <a href="../../index.html#lessons/track4" target="_top">트랙 4. 에이전트 만들기</a> · <a href="../../index.html#lessons/todo" target="_top">더 공부할 것</a></p>
+</footer>
+</div>
+</body>
+</html>

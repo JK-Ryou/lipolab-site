@@ -52,6 +52,20 @@ window.LIPOLAB_SITE = {
         { key: "summary",  label: "요약본", file: "days/day5/summary.html" },
         { key: "workbook", label: "워크북", file: "days/day5/workbook.html" }
       ]
+    },
+    {
+      id: "lessons",
+      label: "프로젝트 정리",
+      noNotes: true,
+      title: "재경의 레슨런 · 목표별 실습 트랙",
+      pages: [
+        { key: "intro",  label: "재경의 레슨런", file: "days/lessons/intro.html" },
+        { key: "track1", label: "트랙 1. 지식체계 구축하기", file: "days/lessons/track1.html" },
+        { key: "track2", label: "트랙 2. 검색 품질 검증하기", file: "days/lessons/track2.html" },
+        { key: "track3", label: "트랙 3. 배포·운영하기", file: "days/lessons/track3.html" },
+        { key: "track4", label: "트랙 4. 에이전트 만들기", file: "days/lessons/track4.html" },
+        { key: "todo",   label: "더 공부할 것", file: "days/lessons/todo.html" }
+      ]
     }
     /* 예시 — Day 3를 추가할 때 위 항목 뒤에 쉼표를 붙이고 아래를 채웁니다.
     ,{
